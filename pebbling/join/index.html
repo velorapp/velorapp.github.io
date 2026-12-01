@@ -425,8 +425,10 @@ async function today() {
   if (question.kind !== "write") return quick(question, !!theirs, dayNumber);
 
   const text = h("textarea", { id: "answer", placeholder: `Say it the way you'd say it to ${name}.`, maxlength: "4000", "aria-label": "Your answer" });
-  const send = h("button", { class: "primary", disabled: true }, `Send to ${name}`);
-  text.addEventListener("input", () => { send.disabled = !text.value.trim(); });
+  // What's been written survives the page drawing itself again (the partner answering meanwhile).
+  text.value = state.draftText || "";
+  const send = h("button", { class: "primary", disabled: !text.value.trim() }, `Send to ${name}`);
+  text.addEventListener("input", () => { state.draftText = text.value; send.disabled = !text.value.trim(); });
   const problem = h("p", { class: "problem", hidden: true });
   send.addEventListener("click", () => submit(send, problem, { text: text.value.trim() }, question.id, `Send to ${name}`));
   show(h("div", { class: "card stack" },
@@ -548,7 +550,10 @@ const stoneSVG = (cls) => {
 function quick(question, theirsIn, dayNumber) {
   const name = partner().name;
   const guesses = question.kind === "pick" || question.kind === "scale";
-  const st = { mine: null, guess: null, guessing: false, note: "", noting: false, touched: false };
+  // What's been tapped survives the page drawing itself again (the partner answering meanwhile).
+  const key = `${state.today}/${question.id}`;
+  if (!state.draft || state.draft.key !== key) state.draft = { key, mine: null, guess: null, guessing: false, note: "", noting: false };
+  const st = state.draft;
   const problem = h("p", { class: "problem", hidden: true });
 
   const complete = () => st.mine != null && (!guesses || st.guess != null);
@@ -755,12 +760,16 @@ async function pebble() {
   await call(`couples/${state.coupleID}/days/${state.today}?${mask}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 
+// The day as text with its keys in order: Firestore doesn't keep a map's order between reads.
+const canon = (value) => JSON.stringify(value, (key, v) =>
+  v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+
 async function refresh() {
   if (document.hidden) return;
   try {
-    const before = JSON.stringify(state.day);
+    const before = canon(state.day);
     await load();
-    if (JSON.stringify(state.day) !== before) render();
+    if (canon(state.day) !== before) render();
   } catch (_) {}
 }
 
