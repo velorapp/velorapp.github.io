@@ -141,10 +141,10 @@ function rowForDay(index, seed, p) {
 }
 
 function asQuestion(q) {
-  return { id: q[0], kind: KINDS[q[1]], text: q[4], options: q[5] };
+  return { id: q[0], kind: KINDS[q[1]], depth: q[2], text: q[4], options: q[5] };
 }
 
-// The question for a couple's day: { id, kind, text, options }.
+// The question for a couple's day: { id, kind, depth (L, W or D), text, options }.
 function questionFor(couple, today) {
   const p = profile(couple.togetherSince, couple.living, today);
   return asQuestion(rowForDay(daysBetween(couple.started, today), couple.id, p));
@@ -155,4 +155,9 @@ function questionByID(id) {
   return q ? asQuestion(q) : null;
 }
 
-if (typeof module !== "undefined") module.exports = { questionFor, questionByID, rowForDay, order, pool, profile, shuffle, fnv1a };
+// One of `count` ways to say something, the same as the app for a seed (QuestionBank.variant).
+function variant(count, seed) {
+  return count > 1 ? Number(fnv1a(seed) % BigInt(count)) : 0;
+}
+
+if (typeof module !== "undefined") module.exports = { questionFor, questionByID, rowForDay, order, pool, profile, shuffle, fnv1a, variant };

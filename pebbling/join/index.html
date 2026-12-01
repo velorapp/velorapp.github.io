@@ -408,6 +408,7 @@ async function openerReveal(mine, theirs) {
   markOpenerSeen();
   return reveal(questionByID(OPENER), readAnswer(mineText), readAnswer(theirText), 1, {
     eyebrow: "Your first question",
+    dayKey: OPENER_DAY,
     actions: [h("button", { class: "primary", onclick: () => today() }, "Today's question")],
     note: "One question a day from here, for the two of you." });
 }
@@ -569,19 +570,38 @@ function matchOf(q, mine, theirs) {
   return { kind: q.kind, iGuessed, theyGuessed, alike, inSync: iGuessed === true && theyGuessed === true };
 }
 
-function headline(m, name) {
-  if (!m) return ["You're holding on.", null];
-  if (m.kind === "likely") {
-    if (m.myChoice === "partner" && m.theirChoice === "partner") return [`You both said ${name}.`, null];
-    if (m.myChoice === "me" && m.theirChoice === "me") return [`${name} agrees: it's you.`, null];
-    if (m.myChoice === "me") return ["You both raised a paw.", "Each of you picked yourself."];
-    return ["You pointed at each other.", "Each of you picked the other."];
+// The words over the water (MatchHeadline in the app): each outcome has a few ways to say it, in
+// the app's order, and the couple and the day pick one, so the web says what both phones say.
+function headline(m, name, seed, deep) {
+  const pick = (ways) => ways[variant(ways.length, seed)];
+  if (!m) {
+    return pick(deep
+      ? [["You both went deep.", null], ["Deep water. Both in.", null]]
+      : [["You're holding on.", null], ["Both in.", null], ["There it is.", null], ["Paws held.", null]]);
   }
-  if (m.iGuessed && m.theyGuessed) return ["Mind meld.", "You read each other."];
+  if (m.kind === "likely") {
+    if (m.myChoice === "partner" && m.theirChoice === "partner") {
+      return pick([[`You both said ${name}.`, null], [`Unanimous: ${name}.`, null], [`It's ${name}. Agreed.`, null]]);
+    }
+    if (m.myChoice === "me" && m.theirChoice === "me") {
+      return pick([[`${name} agrees: it's you.`, null], ["Unanimous: you.", null], ["It's you. Agreed.", null]]);
+    }
+    if (m.myChoice === "me") {
+      return pick([["You both raised a paw.", "Each of you picked yourself."],
+        ["Both paws up.", "Somebody's wrong. Settle it tonight."]]);
+    }
+    return pick([["You pointed at each other.", "Each of you picked the other."],
+      ["After you.", "Each of you picked the other."]]);
+  }
+  if (m.iGuessed && m.theyGuessed) {
+    return pick([["Mind meld.", "You read each other."], ["In sync.", "You read each other."],
+      ["Same wavelength.", "You read each other."]]);
+  }
   if (m.iGuessed) return [`You read ${name}.`, `${name} didn't see yours coming.`];
   if (m.theyGuessed) return [`${name} read you.`, `${name}'s answer was the surprise.`];
   if (m.alike) return ["Secret twins.", "You answered alike, and both guessed otherwise."];
-  return ["Plot twist.", "You surprised each other. Ask why tonight."];
+  return pick([["Plot twist.", "You surprised each other. Ask why tonight."],
+    ["Didn't see that coming.", "You surprised each other. Ask why tonight."]]);
 }
 
 // An otter's whole head, cut from the holding painting: yours on the left.
@@ -708,7 +728,7 @@ async function submit(button, problem, answerValue, questionID, label) {
 function reveal(question, mine, theirs, dayNumber, options = {}) {
   const name = partner().name;
   const m = matchOf(question, mine, theirs);
-  const [title, line] = headline(m, name);
+  const [title, line] = headline(m, name, `${state.coupleID}#${options.dayKey || state.today}`, question.depth === "D");
   const cards = [];
   if (m && m.kind === "likely") {
     const vote = (who, side, choice) => h("div", { class: "result vote" },
