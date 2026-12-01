@@ -69,6 +69,72 @@
   .toast { position: fixed; left: 50%; top: max(20px, env(safe-area-inset-top)); transform: translateX(-50%); background: var(--glass); border: 1px solid var(--line); border-radius: 20px; padding: 10px 16px; font: 600 14px/1 system-ui; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); opacity: 0; transition: opacity .3s; pointer-events: none; }
   .toast.on { opacity: 1; }
   noscript p { padding: 24px; }
+
+  /* Quick days: who's more likely, this or that, a scale */
+  .face { position: relative; display: inline-block; border-radius: 50%; overflow: hidden; flex: none; background: #0B2228; }
+  .face .face-in { position: absolute; display: block; }
+  .face .face-in img { position: absolute; display: block; }
+  .face .face-in img.base { inset: 0; width: 100%; height: 100%; }
+  .face .face-in img.fur { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  .face.ring { box-shadow: 0 0 0 3px var(--coral); }
+  .face.ring-kelp { box-shadow: 0 0 0 3px var(--kelp); }
+  .face.ring-soft { box-shadow: 0 0 0 2px rgba(255,245,234,.18); }
+  .otters { display: flex; gap: 18px; justify-content: center; padding-top: 6px; }
+  .otters button { width: auto; min-height: 0; flex: 1; flex-direction: column; gap: 12px; background: none; color: var(--foam); font: 700 20px/1.1 "Bricolage", system-ui; padding: 30px 0 6px; position: relative; }
+  .otters button.on { color: var(--coral); transform: scale(1.04); }
+  .otters button.off { opacity: .5; }
+  .otters .stone { position: absolute; top: 0; left: 50%; width: 30px; height: 30px; margin-left: -15px; animation: drop .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-18px); } }
+  .steps { display: flex; align-items: center; gap: 10px; color: var(--foam-quiet); font: 700 14px/1 system-ui; }
+  .steps button { width: auto; min-height: 44px; padding: 0 12px 0 6px; gap: 8px; border-radius: 22px; background: rgba(255,245,234,.04); border: 1px solid rgba(255,245,234,.14); color: var(--foam-quiet); font: 700 14px/1 system-ui; }
+  .steps button.on { background: rgba(246,180,143,.14); border-color: rgba(246,180,143,.6); color: var(--foam); }
+  .steps .done { color: var(--kelp); font-weight: 900; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 14px; padding-top: 8px; }
+  .choices button { position: relative; min-height: 84px; border-radius: 30px 32px 28px 34px / 32px 28px 34px 30px; background: rgba(255,245,234,.07); border: 1px solid rgba(255,245,234,.16); color: var(--foam); font: 600 18px/1.15 "Bricolage", system-ui; padding: 0 14px; text-align: center; }
+  .choices.two button { min-height: 132px; font-size: 22px; }
+  .choices button.mine { background: var(--pebble); color: var(--ink); border-color: transparent; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+  .choices button.guess { border: 2.5px solid var(--coral); }
+  .choices .badge { position: absolute; top: -8px; }
+  .choices .badge.left { left: -6px; }
+  .choices .badge.right { right: -6px; }
+  .scale { padding-top: 10px; }
+  .scale .value { font: 700 64px/72px "Bricolage", system-ui; text-align: center; height: 72px; }
+  .scale .value.empty { font: 600 22px/72px "Bricolage", system-ui; color: var(--foam-quiet); }
+  .scale input[type=range] { width: 100%; height: 48px; background: none; -webkit-appearance: none; appearance: none; margin: 6px 0; }
+  .scale input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: rgba(255,245,234,.1); }
+  .scale input[type=range]::-moz-range-track { height: 12px; border-radius: 6px; background: rgba(255,245,234,.1); }
+  .scale input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 40px; height: 40px; margin-top: -14px; border-radius: 50%; background: var(--coral); border: 4px solid var(--foam); }
+  .scale input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: var(--coral); border: 4px solid var(--foam); }
+  .scale.untouched input[type=range]::-webkit-slider-thumb { background: rgba(255,245,234,.35); }
+  .scale .ends { display: flex; justify-content: space-between; gap: 16px; font: 600 14px/1.2 system-ui; color: var(--foam-soft); }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font: 600 13px/1 system-ui; padding: 7px 12px; border-radius: 16px; background: var(--glass); border: 1px solid rgba(255,245,234,.2); }
+  .tag b { color: var(--kelp); }
+  .pill { display: inline-block; font: 800 10px/1 system-ui; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); background: var(--coral); border-radius: 10px; padding: 4px 8px; margin-left: 8px; vertical-align: 2px; }
+  .pill.kelp { background: var(--kelp); }
+  input.note { background: var(--pebble); color: var(--ink); border: 0; }
+  input.note::placeholder { color: rgba(16,38,44,.45); }
+  .headline { text-align: center; }
+  .headline h1 { margin-bottom: 4px; }
+  .headline p { color: var(--coral); font-weight: 600; margin: 0; }
+  .headline.sync p { color: var(--kelp); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .result { background: rgba(255,245,234,.07); border-radius: 20px; padding: 16px; }
+  .result.right { box-shadow: inset 0 0 0 1.5px rgba(159,217,196,.55); }
+  .result .who { display: flex; align-items: center; gap: 8px; font: 700 13px/1 system-ui; color: var(--foam-soft); margin-bottom: 10px; }
+  .result .what { font: 600 22px/1.15 "Bricolage", system-ui; color: var(--foam); margin-bottom: 10px; }
+  .result .how { font: 600 13px/1.3 system-ui; color: var(--foam-quiet); }
+  .result.right .how { color: var(--kelp); }
+  .result.vote { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .result.vote .who { margin: 0; }
+  .gauge { position: relative; height: 100px; margin: 4px 20px 0; }
+  .gauge .line { position: absolute; left: 0; right: 0; top: 45px; height: 10px; border-radius: 5px; background: rgba(255,245,234,.1); }
+  .gauge .span { position: absolute; top: 45px; height: 10px; border-radius: 5px; background: rgba(159,217,196,.45); }
+  .gauge .dot { position: absolute; top: 42px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 2px solid; }
+  .gauge .face { position: absolute; margin-left: -20px; }
+  .burst { position: fixed; left: 50%; top: 42%; width: 0; height: 0; pointer-events: none; z-index: 5; }
+  .burst svg { position: absolute; width: 18px; height: 18px; left: -9px; top: -9px; opacity: 0; animation: fly 1.6s cubic-bezier(.15,.7,.4,1) forwards; }
+  @keyframes fly { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 240px)) rotate(calc(var(--r) * 1.6)); } }
+  @media (prefers-reduced-motion: reduce) { .burst { display: none; } .otters .stone { animation: none; } }
 </style>
 </head>
 <body>
@@ -328,7 +394,6 @@ async function join(name, fur) {
 async function today() {
   const c = state.couple;
   const name = partner().name;
-  const mineFur = c.joiner && c.joiner.uid === state.me ? c.joiner.fur : "honey";
   const day = state.day || {};
   const answers = day.answers || {};
   const mine = answers[state.me];
@@ -336,59 +401,321 @@ async function today() {
   const theirs = answers[partner().uid] || null;
   const question = (day.questionID && questionByID(day.questionID)) || questionFor(c, state.today);
   const dayNumber = Math.max(1, daysBetweenKeys(c.started, state.today) + 1);
+  await ensureLayers();
 
   if (mine && theirs) {
-    paint("otters-holding", { left: mineFur, right: partner().fur });
+    paint("otters-holding", { left: myFur(), right: partner().fur });
     let mineText = "", theirText = "";
-    try { mineText = await open(mine.sealed); } catch (_) { mineText = "…"; }
+    try { mineText = await open(mine.sealed); } catch (_) { mineText = ""; }
     try { theirText = await open(theirs.sealed); } catch (_) { theirText = "This answer was sealed with another key."; }
-    return show(
-      h("h1", {}, "You're holding on."),
-      h("div", { class: "card stack" },
-        h("div", { class: "eyebrow kelp" }, `Day ${dayNumber} · both answered`),
-        h("h2", {}, question.text),
-        h("div", { class: "answer" }, h("b", {}, name), h("div", {}, theirText)),
-        h("div", { class: "answer" }, h("b", {}, "You"), h("div", {}, mineText))),
-      pebbleButton(name),
-      h("p", { class: "note" }, "A new question arrives tomorrow morning."));
+    return reveal(question, readAnswer(mineText), readAnswer(theirText), dayNumber);
   }
 
   paint("otter-alone", { left: partner().fur });
   if (mine) {
     state.timer = setInterval(refresh, 15000);
     return show(h("div", { class: "card stack" },
-      h("div", { class: "eyebrow kelp" }, `Day ${dayNumber} · sent`),
+      h("div", { class: "eyebrow" }, label(question), h("span", { class: "pill kelp" }, "Sent")),
       h("h2", {}, question.text),
       h("p", {}, `Yours is on its way. Both open when ${name} answers.`),
       pebbleButton(name)));
   }
 
+  state.timer = setInterval(refresh, 30000);
+  if (question.kind !== "write") return quick(question, !!theirs, dayNumber);
+
   const text = h("textarea", { id: "answer", placeholder: `Say it the way you'd say it to ${name}.`, maxlength: "4000", "aria-label": "Your answer" });
   const send = h("button", { class: "primary", disabled: true }, `Send to ${name}`);
   text.addEventListener("input", () => { send.disabled = !text.value.trim(); });
   const problem = h("p", { class: "problem", hidden: true });
-  send.addEventListener("click", async () => {
-    if (send.disabled) return;
-    send.disabled = true;
-    send.textContent = "Sending…";
-    try {
-      await answer(text.value.trim(), question.id);
-      await load();
-      render();
-    } catch (e) {
-      problem.hidden = false;
-      problem.textContent = "That didn't go through. Check your connection and try again.";
-      send.disabled = false;
-      send.textContent = `Send to ${name}`;
-    }
-  });
-  state.timer = setInterval(refresh, 30000);
+  send.addEventListener("click", () => submit(send, problem, { text: text.value.trim() }, question.id, `Send to ${name}`));
   show(h("div", { class: "card stack" },
-    h("div", { class: "eyebrow" }, theirs ? `Day ${dayNumber} · your turn` : `Day ${dayNumber} · today's question`),
+    h("div", { class: "eyebrow" }, label(question), theirs ? h("span", { class: "pill" }, "Your turn") : null),
     h("h2", {}, question.text),
     h("div", { class: "line" }, theirs ? `${name}'s answer is in. It opens when you send yours.` : `${name} hasn't answered yet. Both open when you've both answered.`),
     text, problem, send,
     h("p", { class: "note" }, `Only ${name} will ever see this.`)));
+}
+
+// ---------- quick days ----------
+
+// The small capitals over a question.
+function label(q) {
+  switch (q.kind) {
+    case "likely": return "Who's more likely";
+    case "pick": return q.options.length > 2 ? "Read my mind" : "This or that";
+    case "scale": return "On a scale";
+    default: return QUESTION_DEPTHS[q.id] === "D" ? "Deep water" : "Today's question";
+  }
+}
+const QUESTION_DEPTHS = Object.fromEntries(QUESTIONS.map((q) => [q[0], q[2]]));
+
+// An answer as it was sealed: a little JSON with the pick and the guess, or (before quick days) plain words.
+function readAnswer(text) {
+  if (text && text.startsWith("{")) {
+    try { const o = JSON.parse(text); if (o.v === 1) return { text: o.t || "", pick: o.p ?? null, guess: o.g ?? null }; } catch (_) {}
+  }
+  return { text: text || "", pick: null, guess: null };
+}
+
+function sealable(a) {
+  const o = { v: 1 };
+  if (a.text) o.t = a.text;
+  if (a.pick != null) o.p = a.pick;
+  if (a.guess != null) o.g = a.guess;
+  return JSON.stringify(o);
+}
+
+function accepts(q, v) {
+  if (v == null) return false;
+  switch (q.kind) {
+    case "likely": return v === 0 || v === 1;
+    case "pick": return v >= 0 && v < q.options.length;
+    case "scale": return v >= 1 && v <= 10;
+    default: return false;
+  }
+}
+
+// How a quick day came out (DayMatch in the app). Picks are saved from each side: 0 is "me".
+function matchOf(q, mine, theirs) {
+  if (q.kind === "write" || !accepts(q, mine.pick) || !accepts(q, theirs.pick)) return null;
+  if (q.kind === "likely") {
+    const myChoice = mine.pick === 0 ? "me" : "partner";
+    const theirChoice = theirs.pick === 0 ? "partner" : "me";
+    return { kind: q.kind, myChoice, theirChoice, inSync: myChoice === theirChoice };
+  }
+  const slack = q.kind === "scale" ? 1 : 0;
+  const iGuessed = mine.guess == null ? null : Math.abs(mine.guess - theirs.pick) <= slack;
+  const theyGuessed = theirs.guess == null ? null : Math.abs(theirs.guess - mine.pick) <= slack;
+  return { kind: q.kind, iGuessed, theyGuessed, inSync: iGuessed === true && theyGuessed === true };
+}
+
+function headline(m, name) {
+  if (!m) return ["You're holding on.", null];
+  if (m.kind === "likely") {
+    if (m.myChoice === "partner" && m.theirChoice === "partner") return [`You both said ${name}.`, null];
+    if (m.myChoice === "me" && m.theirChoice === "me") return [`${name} agrees: it's you.`, null];
+    if (m.myChoice === "me") return ["You both raised a paw.", "Each of you picked yourself."];
+    return ["You pointed at each other.", "Each of you picked the other."];
+  }
+  if (m.iGuessed && m.theyGuessed) return ["Mind meld.", "You read each other."];
+  if (m.iGuessed) return [`You read ${name}.`, `${name} didn't see yours coming.`];
+  if (m.theyGuessed) return [`${name} read you.`, `${name}'s answer was the surprise.`];
+  return ["Plot twist.", "You surprised each other. Ask why tonight."];
+}
+
+let layersLoaded = null;
+function ensureLayers() {
+  layersLoaded = layersLoaded || fetch("img/layers.json").then((r) => r.json()).catch(() => ({})).then((l) => { layers = layers || l; });
+  return layersLoaded;
+}
+
+const myFur = () => { const c = state.couple; return c.joiner && c.joiner.uid === state.me ? c.joiner.fur : "honey"; };
+
+// An otter's whole head, cut from the holding painting in its owner's fur: yours on the left.
+function face(side, size, ring) {
+  const fur = side === "left" ? myFur() : partner().fur;
+  const head = side === "left" ? [0.36, 0.43] : [0.635, 0.435];
+  const w = size * 5, ht = w * 16 / 9;
+  const inner = h("span", { class: "face-in", style: `width:${w}px;height:${ht}px;left:${size / 2 - head[0] * w}px;top:${size / 2 - head[1] * ht}px` },
+    h("img", { class: "base", src: "img/otters-holding.jpg", alt: "" }));
+  const layer = layers && layers[`otters-holding.${side}`];
+  if (layer && fur && fur !== layer.painted) {
+    const img = h("img", { class: "fur", src: `img/otters-holding.${side}.${fur}.jpg`, alt: "" });
+    Object.assign(img.style, { left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, width: `${layer.w * 100}%`, height: `${layer.h * 100}%` });
+    const mask = `url(img/otters-holding.${side}.mask.png)`;
+    img.style.webkitMaskImage = mask;
+    img.style.maskImage = mask;
+    inner.append(img);
+  }
+  return h("span", { class: `face${ring ? " " + ring : ""}`, style: `width:${size}px;height:${size}px`, "aria-hidden": "true" }, inner);
+}
+
+const stoneSVG = (cls) => {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  if (cls) svg.classList.add(cls);
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M12.6 5.2C16.8 5.2 20.2 8 20.2 11.8C20.2 15.9 16.6 19 12.1 19C7.9 19 4.2 16.3 4.2 12.6C4.2 8.3 8.2 5.2 12.6 5.2Z");
+  path.setAttribute("fill", "#EFE7DA");
+  svg.append(path);
+  return svg;
+};
+
+// A quick day: your tap, then (this or that, a scale) your guess at your partner's.
+function quick(question, theirsIn, dayNumber) {
+  const name = partner().name;
+  const guesses = question.kind === "pick" || question.kind === "scale";
+  const st = { mine: null, guess: null, guessing: false, note: "", noting: false, touched: false };
+  const problem = h("p", { class: "problem", hidden: true });
+
+  const complete = () => st.mine != null && (!guesses || st.guess != null);
+  const draw = () => {
+    const nodes = [
+      h("div", { class: "eyebrow" }, label(question), theirsIn ? h("span", { class: "pill" }, "Your turn") : null),
+      h("h2", {}, question.text)];
+    if (theirsIn) nodes.push(h("div", {}, h("span", { class: "tag" }, h("b", {}, "✓"), `${name} answered`)));
+    if (guesses) {
+      const chip = (side, text, on, done, go) => h("button", { type: "button", class: on ? "on" : "", onclick: go },
+        face(side, 26, on ? "ring" : null), text, done && !on ? h("span", { class: "done" }, "✓") : null);
+      nodes.push(h("div", { class: "steps" },
+        chip("left", "Yours", !st.guessing, st.mine != null, () => { st.guessing = false; draw(); }),
+        "→",
+        chip("right", `Guess ${name}'s`, st.guessing, st.guess != null, () => { if (st.mine != null) { st.guessing = true; draw(); } })));
+    }
+    if (question.kind === "likely") {
+      const otter = (value, side, label) => {
+        const on = st.mine === value;
+        return h("button", { type: "button", class: on ? "on" : st.mine != null ? "off" : "", "aria-pressed": String(on),
+          onclick: () => { st.mine = value; draw(); } },
+          on ? stoneSVG("stone") : null,
+          face(side, 124, on ? "ring" : "ring-soft"), label);
+      };
+      nodes.push(h("div", { class: "otters" }, otter(0, "left", "Me"), otter(1, "right", name)));
+    } else if (question.kind === "pick") {
+      nodes.push(h("div", { class: `choices${question.options.length === 2 ? " two" : ""}` },
+        question.options.map((text, i) => {
+          const mine = st.mine === i, guess = st.guessing && st.guess === i;
+          return h("button", { type: "button", class: `${mine ? "mine" : ""} ${guess ? "guess" : ""}`, "aria-pressed": String(mine || guess),
+            onclick: () => {
+              if (st.guessing) { st.guess = i; draw(); return; }
+              st.mine = i; draw();
+              setTimeout(() => { if (st.mine === i && !st.guessing) { st.guessing = true; draw(); } }, 420);
+            } },
+            mine ? h("span", { class: "badge left" }, face("left", 30, "ring-soft")) : null,
+            guess ? h("span", { class: "badge right" }, face("right", 30, "ring")) : null,
+            text);
+        })));
+    } else if (question.kind === "scale") {
+      const key = st.guessing ? "guess" : "mine";
+      const value = st[key];
+      const shown = h("div", { class: `value${value == null ? " empty" : ""}` }, value == null ? "Slide" : String(value));
+      const range = h("input", { type: "range", min: "1", max: "10", step: "1", value: String(value ?? 5),
+        "aria-label": st.guessing ? `Your guess at ${name}'s answer` : "Your answer" });
+      // A tap on the line sets it too, even where it already rests.
+      const take = () => { st[key] = Number(range.value); shown.textContent = range.value; shown.className = "value"; wrap.className = "scale"; refreshButton(); };
+      for (const type of ["input", "change", "pointerup"]) range.addEventListener(type, take);
+      const wrap = h("div", { class: `scale${value == null ? " untouched" : ""}` }, shown, range,
+        h("div", { class: "ends" }, h("span", {}, question.options[0]), h("span", {}, question.options[1])));
+      nodes.push(wrap);
+    }
+    if (st.noting || st.note) {
+      const note = h("input", { type: "text", class: "note", maxlength: "140", placeholder: "Add a line, if you like", value: st.note, "aria-label": `A line for ${name}` });
+      note.addEventListener("input", () => { st.note = note.value; });
+      nodes.push(note);
+      if (st.noting && !st.note) setTimeout(() => note.focus(), 0);
+    } else if (st.mine != null) {
+      nodes.push(h("button", { type: "button", class: "word", onclick: () => { st.noting = true; draw(); } }, "Add a line"));
+    }
+    const next = guesses && !st.guessing;
+    const button = h("button", { class: "primary", disabled: next ? st.mine == null : !complete() }, next ? "Next" : `Send to ${name}`);
+    const refreshButton = () => { button.disabled = next ? st.mine == null : !complete(); };
+    button.addEventListener("click", () => {
+      if (next) { st.guessing = true; draw(); return; }
+      submit(button, problem, { text: st.note.trim(), pick: st.mine, guess: guesses ? st.guess : null }, question.id, `Send to ${name}`);
+    });
+    nodes.push(problem, button, h("p", { class: "note" }, `Only ${name} will ever see this.`));
+    show(h("div", { class: "card stack" }, ...nodes));
+  };
+  draw();
+}
+
+// Sends an answer (words, or a pick and a guess), sealed here first.
+async function submit(button, problem, answerValue, questionID, label) {
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Sending…";
+  try {
+    await answer(sealable(answerValue), questionID);
+    await load();
+    render();
+  } catch (e) {
+    problem.hidden = false;
+    problem.textContent = "That didn't go through. Check your connection and try again.";
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
+// Both answered: how it came out, and each answer.
+function reveal(question, mine, theirs, dayNumber) {
+  const name = partner().name;
+  const m = matchOf(question, mine, theirs);
+  const [title, line] = headline(m, name);
+  const cards = [];
+  if (m && m.kind === "likely") {
+    const vote = (who, side, choice) => h("div", { class: "result vote" },
+      h("div", { class: "who" }, face(side, 20), who),
+      face(choice === "me" ? "left" : "right", 72, m.inSync ? "ring-kelp" : "ring-soft"),
+      h("div", { class: "what" }, choice === "me" ? "You" : name));
+    cards.push(h("div", { class: "pair" }, vote(`${name} picked`, "right", m.theirChoice), vote("You picked", "left", m.myChoice)));
+  } else if (m && m.kind === "pick") {
+    const card = (who, side, pick, guessed, how) => h("div", { class: `result${guessed ? " right" : ""}` },
+      h("div", { class: "who" }, face(side, 24), who), h("div", { class: "what" }, question.options[pick]), h("div", { class: "how" }, how));
+    const guessWords = (g) => (g != null && question.options[g]) || "";
+    cards.push(h("div", { class: "pair" },
+      card(name, "right", theirs.pick, m.iGuessed, m.iGuessed ? "✓ You guessed it" : `You guessed ${guessWords(mine.guess)}`),
+      card("You", "left", mine.pick, m.theyGuessed, m.theyGuessed ? `✓ ${name} guessed it` : `${name} guessed ${guessWords(theirs.guess)}`)));
+  } else if (m && m.kind === "scale") {
+    const at = (v) => `${(v - 1) / 9 * 100}%`;
+    const lo = Math.min(mine.pick, theirs.pick), hi = Math.max(mine.pick, theirs.pick);
+    const gauge = h("div", { class: "gauge" }, h("div", { class: "line" }),
+      h("div", { class: "span", style: `left:${at(lo)};width:calc(${at(hi)} - ${at(lo)})` }));
+    if (mine.guess != null) gauge.append(h("div", { class: "dot", style: `left:${at(mine.guess)};border-color:rgba(255,245,234,.7)` }));
+    if (theirs.guess != null) gauge.append(h("div", { class: "dot", style: `left:${at(theirs.guess)};border-color:var(--coral)` }));
+    const theirFace = face("right", 40, "ring"); theirFace.style.left = at(theirs.pick); theirFace.style.top = "0px";
+    const myFace = face("left", 40, "ring-soft"); myFace.style.left = at(mine.pick); myFace.style.top = "60px";
+    gauge.append(theirFace, myFace);
+    cards.push(h("div", { class: "result" }, gauge,
+      h("div", { class: "ends", style: "display:flex;justify-content:space-between;font:600 13px/1.2 system-ui;color:var(--foam-quiet);margin:8px 0 12px" },
+        h("span", {}, question.options[0]), h("span", {}, question.options[1])),
+      h("div", { class: "how" }, `${name}: ${theirs.pick} · ${m.iGuessed ? "✓ " : ""}you guessed ${mine.guess}`),
+      h("div", { class: "how" }, `You: ${mine.pick} · ${m.theyGuessed ? "✓ " : ""}${name} guessed ${theirs.guess}`)));
+  }
+  const words = (a, mineSide) => {
+    if (a.text) return a.text;
+    if (!accepts(question, a.pick)) return "";
+    if (question.kind === "likely") return (mineSide === (a.pick === 0)) ? "You" : name;
+    if (question.kind === "pick") return question.options[a.pick];
+    return `${a.pick} of 10`;
+  };
+  if (!m) {
+    cards.push(h("div", { class: "answer" }, h("b", {}, name), h("div", {}, words(theirs, false))),
+      h("div", { class: "answer" }, h("b", {}, "You"), h("div", {}, words(mine, true))));
+  } else {
+    if (theirs.text) cards.push(h("div", { class: "answer" }, h("b", {}, name), h("div", {}, theirs.text)));
+    if (mine.text) cards.push(h("div", { class: "answer" }, h("b", {}, "You"), h("div", {}, mine.text)));
+  }
+  if (m && m.inSync && !document.querySelector(".burst")) {
+    const burst = h("div", { class: "burst", "aria-hidden": "true" });
+    for (let i = 0; i < 14; i++) {
+      const stone = stoneSVG();
+      const angle = -Math.PI * (0.12 + 0.76 * i / 13);
+      const speed = 160 + 90 * Math.abs(Math.sin(i * 78.233));
+      stone.style.setProperty("--x", `${Math.cos(angle) * speed}px`);
+      stone.style.setProperty("--y", `${Math.sin(angle) * speed}px`);
+      stone.style.setProperty("--r", `${(i % 2 ? 1 : -1) * (120 + i * 23 % 140)}deg`);
+      stone.style.animationDelay = `${0.25 + i * 0.015}s`;
+      if (i % 3 === 1) stone.querySelector("path").setAttribute("fill", "#F6B48F");
+      if (i % 3 === 2) stone.querySelector("path").setAttribute("fill", "#9FD9C4");
+      burst.append(stone);
+    }
+    // Where the paws meet in the painting behind (see .painting).
+    const tall = Math.max(innerWidth, innerHeight * 0.6) * 16 / 9;
+    burst.style.top = `${innerHeight / 2 + 0.106 * tall}px`;
+    document.body.append(burst);
+    setTimeout(() => burst.remove(), 2600);
+  }
+  return showSplit([
+    h("div", { class: `headline${m && m.inSync ? " sync" : ""}` }, h("h1", {}, title), line ? h("p", {}, line) : null)], [
+    h("div", { class: "card stack" },
+      h("div", { class: "eyebrow kelp" }, `Day ${dayNumber} · ${label(question)}`),
+      h("h2", {}, question.text),
+      ...cards),
+    pebbleButton(name),
+    h("p", { class: "note" }, "A new question arrives tomorrow morning.")]);
 }
 
 function daysBetweenKeys(a, b) {
@@ -407,6 +734,7 @@ function pebbleButton(name) {
 
 async function answer(text, questionID) {
   const s = await session();
+  // `text` is the sealable form: a little JSON with the words, the pick and the guess.
   const sealed = await seal(text);
   const exists = !!state.day;
   const body = { fields: {
