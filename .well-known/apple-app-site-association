@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["YG2X5FUBMK.com.velorapp.pebbling"],
+        "components": [
+          { "/": "/pebbling/join/*", "comment": "Pebbling invites open the app when it's installed." }
+        ]
+      }
+    ]
+  }
+}

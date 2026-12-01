@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pebbling · Your otter is waiting</title>
+<meta name="description" content="One question a day for the two of you. You both answer, and your otters hold paws.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0C2229">
+<meta property="og:title" content="Your otter is waiting">
+<meta property="og:description" content="One question a day for the two of you. You both answer, and your otters hold paws.">
+<meta property="og:image" content="https://velorapp.github.io/pebbling/join/img/otters-holding.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: "Bricolage"; src: url("/bricolage-latin.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+  :root {
+    --sea: #0C2229; --deep: #07161A; --foam: #FFF5EA; --foam-soft: rgba(255,245,234,.78); --foam-quiet: rgba(255,245,234,.6);
+    --pebble: #EFE7DA; --ink: #10262C; --coral: #F2A98B; --kelp: #9FD9C4; --glass: rgba(10,30,36,.62); --line: rgba(255,245,234,.16);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--sea); color: var(--foam); }
+  body { font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  .sea { position: fixed; inset: 0; overflow: hidden; background: var(--sea); }
+  .painting { position: absolute; left: 50%; top: 50%; width: max(100vw, 56.25vh); aspect-ratio: 9 / 16; transform: translate(-50%, -42%); transition: opacity .6s ease; }
+  .painting img { position: absolute; display: block; }
+  .painting .base { inset: 0; width: 100%; height: 100%; }
+  .painting .fur { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,22,26,.72) 0%, rgba(7,22,26,.12) 30%, rgba(7,22,26,0) 48%, rgba(7,22,26,.86) 74%, rgba(7,22,26,.97) 100%); }
+  main { position: relative; min-height: 100vh; min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 700 17px/1 "Bricolage", system-ui; letter-spacing: -.01em; }
+  .brand svg { width: 22px; height: 22px; }
+  .spacer { flex: 1; min-height: 40vh; }
+  h1 { font: 700 34px/1.08 "Bricolage", system-ui; letter-spacing: -.02em; margin: 0 0 10px; }
+  h2 { font: 700 26px/1.15 "Bricolage", system-ui; letter-spacing: -.01em; margin: 0; }
+  p { margin: 0 0 14px; color: var(--foam-soft); }
+  .eyebrow { font: 700 12px/1 system-ui; letter-spacing: .14em; text-transform: uppercase; color: var(--coral); margin-bottom: 10px; }
+  .eyebrow.kelp { color: var(--kelp); }
+  .card { background: var(--glass); border: 1px solid var(--line); border-radius: 26px; padding: 20px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  .stack > * + * { margin-top: 14px; }
+  button, .button { appearance: none; border: 0; width: 100%; min-height: 56px; border-radius: 28px; font: 600 17px/1 system-ui; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; transition: transform .15s ease, opacity .2s; }
+  button:active, .button:active { transform: scale(.97); }
+  .primary { background: var(--pebble); color: var(--ink); box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+  .secondary { background: rgba(255,245,234,.08); color: var(--foam); border: 1px solid var(--line); }
+  button[disabled] { opacity: .45; cursor: default; }
+  .word { background: none; min-height: 44px; width: auto; margin: 0 auto; color: var(--foam-soft); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  label { display: block; font: 600 13px/1 system-ui; color: var(--foam-soft); margin: 4px 0 8px; }
+  input[type=text], textarea { width: 100%; border-radius: 18px; border: 1px solid var(--line); background: rgba(255,245,234,.07); color: var(--foam); font: 17px/1.4 system-ui; padding: 15px 16px; outline: none; }
+  input[type=text]:focus { border-color: rgba(255,245,234,.45); }
+  textarea { background: var(--pebble); color: var(--ink); border: 0; min-height: 150px; resize: vertical; }
+  textarea::placeholder { color: rgba(16,38,44,.45); }
+  .furs { display: flex; justify-content: space-between; gap: 8px; }
+  .furs button { width: auto; min-height: 0; flex: 1; flex-direction: column; background: none; color: var(--foam-quiet); font: 500 13px/1 system-ui; gap: 8px; padding: 4px 0; }
+  .furs span.swatch { width: 46px; height: 46px; border-radius: 50%; border: 3px solid transparent; outline: 1px solid rgba(255,245,234,.2); }
+  .furs button[aria-pressed=true] { color: var(--foam); font-weight: 700; }
+  .furs button[aria-pressed=true] span.swatch { border-color: var(--coral); }
+  .line { display: flex; gap: 10px; align-items: flex-start; color: var(--foam-soft); font-size: 15px; }
+  .answer { background: rgba(255,245,234,.06); border-radius: 18px; padding: 14px 16px; }
+  .answer b { display: block; font: 700 13px/1 system-ui; color: var(--foam-soft); margin-bottom: 6px; }
+  .answer div { color: var(--foam); white-space: pre-wrap; }
+  .note { font-size: 13px; color: var(--foam-quiet); text-align: center; margin: 0; }
+  .problem { color: var(--coral); font-size: 15px; }
+  .spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255,245,234,.25); border-top-color: var(--foam); animation: spin 1s linear infinite; margin: 0 auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .rise { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  @media (prefers-reduced-motion: reduce) { .rise, .spin { animation: none; } .painting { transition: none; } }
+  .toast { position: fixed; left: 50%; top: max(20px, env(safe-area-inset-top)); transform: translateX(-50%); background: var(--glass); border: 1px solid var(--line); border-radius: 20px; padding: 10px 16px; font: 600 14px/1 system-ui; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  noscript p { padding: 24px; }
+</style>
+</head>
+<body>
+<div class="sea" aria-hidden="true"><div class="painting" id="painting"></div><div class="shade"></div></div>
+<main id="app" aria-live="polite">
+  <div class="brand"><svg viewBox="0 0 24 24"><path d="M12.6 5.2C16.8 5.2 20.2 8 20.2 11.8C20.2 15.9 16.6 19 12.1 19C7.9 19 4.2 16.3 4.2 12.6C4.2 8.3 8.2 5.2 12.6 5.2Z" fill="#EFE7DA"/></svg>Pebbling</div>
+  <div class="spacer"></div>
+  <div class="spin" role="status" aria-label="Loading"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<noscript><p>Pebbling needs JavaScript to open your invite.</p></noscript>
+<script src="questions.js"></script>
+<script>
+"use strict";
+// Pebbling's web page for the partner: open an invite, take the empty seat and answer the day's
+// question from any browser. The couple's key arrives in the link's fragment (after #), which
+// browsers never send to a server; answers are sealed with it here, before they leave the page.
+const API_KEY = "AIzaSyDQOG1X55b-xxs4TSD08Dgeo0I03cEDbEk";
+const DB = "https://firestore.googleapis.com/v1/projects/pebbling-ee563/databases/(default)/documents";
+const APP_STORE_URL = null; // The App Store page, once Pebbling is out.
+const FURS = [["cocoa", "Cocoa", "#4A3022"], ["honey", "Honey", "#B9824E"], ["driftwood", "Driftwood", "#8E7C6B"], ["moonlight", "Moonlight", "#D8D0C4"]];
+const isIPhone = /iPhone|iPod/.test(navigator.userAgent);
+
+const app = document.getElementById("app");
+const state = { coupleID: null, key: null, couple: null, me: null, day: null, today: null, fur: "honey", name: "", busy: false, timer: null };
+
+// ---------- small helpers ----------
+
+function h(tag, props, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, "");
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+
+function show(...nodes) {
+  app.replaceChildren(
+    h("div", { class: "brand" }, app.querySelector(".brand")?.querySelector("svg")?.cloneNode(true) || "", "Pebbling"),
+    h("div", { class: "spacer" }),
+    h("div", { class: "stack rise" }, ...nodes));
+}
+
+function toast(text) {
+  const el = document.getElementById("toast");
+  el.textContent = text;
+  el.classList.add("on");
+  setTimeout(() => el.classList.remove("on"), 1800);
+}
+
+// ---------- the painting, each otter in its owner's fur ----------
+
+let layers = null;
+async function paint(picture, furs) {
+  layers = layers || await fetch("img/layers.json").then((r) => r.json()).catch(() => ({}));
+  const box = document.getElementById("painting");
+  const nodes = [h("img", { class: "base", src: `img/${picture}.jpg`, alt: "" })];
+  for (const [side, fur] of Object.entries(furs)) {
+    const layer = layers[`${picture}.${side}`];
+    if (!layer || !fur || fur === layer.painted) continue;
+    const img = h("img", { class: "fur", src: `img/${picture}.${side}.${fur}.jpg`, alt: "" });
+    Object.assign(img.style, { left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, width: `${layer.w * 100}%`, height: `${layer.h * 100}%` });
+    const mask = `url(img/${picture}.${side}.mask.png)`;
+    img.style.webkitMaskImage = mask;
+    img.style.maskImage = mask;
+    nodes.push(img);
+  }
+  box.replaceChildren(...nodes);
+}
+
+// ---------- the couple's key ----------
+
+function fromBase64(text) {
+  const b64 = text.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(b64 + "=".repeat((4 - b64.length % 4) % 4)), (c) => c.charCodeAt(0));
+}
+
+async function seal(text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const box = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, state.key, new TextEncoder().encode(text)));
+  const all = new Uint8Array(12 + box.length);
+  all.set(iv);
+  all.set(box, 12);
+  let bin = "";
+  for (const b of all) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+async function open(sealed) {
+  const all = fromBase64(sealed);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(0, 12) }, state.key, all.slice(12));
+  return new TextDecoder().decode(plain);
+}
+
+// ---------- signing in (anonymously, kept in this browser) ----------
+
+async function session() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem("pebbling.session") || "null"); } catch (_) {}
+  if (s && s.expires > Date.now() + 60000) return s;
+  let r;
+  if (s && s.refreshToken) {
+    r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`, {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(s.refreshToken)}` });
+    if (r.ok) {
+      const j = await r.json();
+      s = { uid: j.user_id, idToken: j.id_token, refreshToken: j.refresh_token, expires: Date.now() + Number(j.expires_in) * 1000 };
+    } else s = null;
+  } else s = null;
+  if (!s) {
+    r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${API_KEY}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ returnSecureToken: true }) });
+    if (!r.ok) throw new Error("sign in");
+    const j = await r.json();
+    s = { uid: j.localId, idToken: j.idToken, refreshToken: j.refreshToken, expires: Date.now() + Number(j.expiresIn) * 1000 };
+  }
+  try { localStorage.setItem("pebbling.session", JSON.stringify(s)); } catch (_) {}
+  return s;
+}
+
+// ---------- Firestore over REST ----------
+
+function decode(v) {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("nullValue" in v) return null;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(decode);
+  if ("mapValue" in v) return fields(v.mapValue.fields || {});
+  return null;
+}
+function fields(f) { const o = {}; for (const [k, v] of Object.entries(f || {})) o[k] = decode(v); return o; }
+
+async function call(path, options = {}) {
+  const s = await session();
+  const r = await fetch(`${DB}/${path}`, { ...options, headers: { Authorization: `Bearer ${s.idToken}`, "Content-Type": "application/json" } });
+  if (r.status === 404) return null;
+  if (!r.ok) { const e = new Error(`firestore ${r.status}`); e.status = r.status; throw e; }
+  return r.json();
+}
+
+function todayIn(timeZone) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  } catch (_) {
+    return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  }
+}
+
+async function load() {
+  const s = await session();
+  const doc = await call(`couples/${state.coupleID}`);
+  if (!doc) return null;
+  const c = fields(doc.fields);
+  state.couple = { id: state.coupleID, ...c };
+  state.me = s.uid;
+  state.today = todayIn(c.timeZoneID);
+  if ((c.members || []).includes(s.uid)) {
+    const day = await call(`couples/${state.coupleID}/days/${state.today}`);
+    state.day = day ? fields(day.fields) : null;
+  }
+  return state.couple;
+}
+
+// ---------- screens ----------
+
+const partner = () => state.couple.inviter;
+const isMember = () => (state.couple.members || []).includes(state.me);
+
+function render() {
+  clearInterval(state.timer);
+  const c = state.couple;
+  if (!c) return gone();
+  if (!isMember()) {
+    const seatTaken = c.joiner && !c.joiner.web;
+    return seatTaken ? used() : welcome();
+  }
+  return today();
+}
+
+function welcome() {
+  paint("otter-alone", { left: partner().fur });
+  const name = partner().name;
+  show(
+    h("h1", {}, `${name}'s otter is waiting for you.`),
+    h("p", {}, "Pebbling is one question a day for the two of you. You both answer, and your otters hold paws."),
+    APP_STORE_URL && isIPhone ? h("a", { class: "button primary", href: APP_STORE_URL }, "Get Pebbling for iPhone") : null,
+    h("button", { class: APP_STORE_URL && isIPhone ? "secondary" : "primary", onclick: joinForm }, "Answer here"),
+    !APP_STORE_URL && isIPhone ? h("p", { class: "note" }, "Pebbling for iPhone is on its way. Until then, you can answer here.") : null,
+    h("p", { class: "note" }, `Your answers are sealed on your device. Only ${name} can read them.`));
+}
+
+function joinForm() {
+  const name = partner().name;
+  const input = h("input", { type: "text", id: "name", maxlength: "40", autocomplete: "given-name", placeholder: "Your name", value: state.name });
+  const go = h("button", { class: "primary", disabled: !state.name.trim() }, `Hold paws with ${name}`);
+  input.addEventListener("input", () => { state.name = input.value; go.disabled = !input.value.trim(); });
+  const furs = h("div", { class: "furs", role: "group", "aria-label": "Fur" },
+    FURS.map(([id, label, color]) => {
+      const b = h("button", { type: "button", "aria-pressed": String(state.fur === id) },
+        h("span", { class: "swatch", style: `background:${color}` }), label);
+      b.addEventListener("click", () => { state.fur = id; for (const x of furs.children) x.setAttribute("aria-pressed", String(x === b)); });
+      return b;
+    }));
+  const problem = h("p", { class: "problem", hidden: true });
+  go.addEventListener("click", async () => {
+    if (go.disabled) return;
+    go.disabled = true;
+    go.textContent = "Joining…";
+    try {
+      await join(state.name.trim().slice(0, 40), state.fur);
+      await load();
+      render();
+    } catch (e) {
+      problem.hidden = false;
+      problem.textContent = e.status === 403 ? "This invite has already been used." : "We couldn't join right now. Check your connection and try again.";
+      go.disabled = false;
+      go.textContent = `Hold paws with ${name}`;
+    }
+  });
+  show(h("div", { class: "card stack" },
+    h("h2", {}, "This is you."),
+    h("p", {}, `Pick your otter. ${name} picked theirs.`),
+    h("div", {}, h("label", { for: "name" }, "Your name"), input),
+    h("div", {}, h("label", {}, "Fur"), furs),
+    problem, go));
+  input.focus();
+}
+
+async function join(name, fur) {
+  const s = await session();
+  const c = state.couple;
+  const browser = c.joiner && c.joiner.web ? c.joiner.uid : null;
+  const members = (c.members || []).filter((m) => m !== browser).concat([s.uid]);
+  const body = { fields: {
+    joiner: { mapValue: { fields: { uid: { stringValue: s.uid }, name: { stringValue: name }, fur: { stringValue: fur }, web: { booleanValue: true } } } },
+    members: { arrayValue: { values: members.map((m) => ({ stringValue: m })) } } } };
+  await call(`couples/${state.coupleID}?updateMask.fieldPaths=joiner&updateMask.fieldPaths=members`, { method: "PATCH", body: JSON.stringify(body) });
+}
+
+async function today() {
+  const c = state.couple;
+  const name = partner().name;
+  const mineFur = c.joiner && c.joiner.uid === state.me ? c.joiner.fur : "honey";
+  const day = state.day || {};
+  const answers = day.answers || {};
+  const mine = answers[state.me];
+  const theirsKey = Object.keys(answers).find((k) => k !== state.me);
+  const theirs = theirsKey ? answers[theirsKey] : null;
+  const question = (day.questionID && questionByID(day.questionID)) || questionFor(c, state.today);
+  const dayNumber = Math.max(1, daysBetweenKeys(c.started, state.today) + 1);
+
+  if (mine && theirs) {
+    paint("otters-holding", { left: mineFur, right: partner().fur });
+    let mineText = "", theirText = "";
+    try { mineText = await open(mine.sealed); } catch (_) { mineText = "…"; }
+    try { theirText = await open(theirs.sealed); } catch (_) { theirText = "This answer was sealed with another key."; }
+    return show(
+      h("h1", {}, "You're holding on."),
+      h("div", { class: "card stack" },
+        h("div", { class: "eyebrow kelp" }, `Day ${dayNumber} · both answered`),
+        h("h2", {}, question.text),
+        h("div", { class: "answer" }, h("b", {}, name), h("div", {}, theirText)),
+        h("div", { class: "answer" }, h("b", {}, "You"), h("div", {}, mineText))),
+      pebbleButton(name),
+      h("p", { class: "note" }, "A new question arrives tomorrow morning."));
+  }
+
+  paint("otter-alone", { left: partner().fur });
+  if (mine) {
+    state.timer = setInterval(refresh, 15000);
+    return show(h("div", { class: "card stack" },
+      h("div", { class: "eyebrow kelp" }, `Day ${dayNumber} · sent`),
+      h("h2", {}, question.text),
+      h("p", {}, `Yours is on its way. Both open when ${name} answers.`),
+      pebbleButton(name)));
+  }
+
+  const text = h("textarea", { id: "answer", placeholder: `Say it the way you'd say it to ${name}.`, maxlength: "4000", "aria-label": "Your answer" });
+  const send = h("button", { class: "primary", disabled: true }, `Send to ${name}`);
+  text.addEventListener("input", () => { send.disabled = !text.value.trim(); });
+  const problem = h("p", { class: "problem", hidden: true });
+  send.addEventListener("click", async () => {
+    if (send.disabled) return;
+    send.disabled = true;
+    send.textContent = "Sending…";
+    try {
+      await answer(text.value.trim(), question.id);
+      await load();
+      render();
+    } catch (e) {
+      problem.hidden = false;
+      problem.textContent = "That didn't go through. Check your connection and try again.";
+      send.disabled = false;
+      send.textContent = `Send to ${name}`;
+    }
+  });
+  state.timer = setInterval(refresh, 30000);
+  show(h("div", { class: "card stack" },
+    h("div", { class: "eyebrow" }, theirs ? `Day ${dayNumber} · your turn` : `Day ${dayNumber} · today's question`),
+    h("h2", {}, question.text),
+    h("div", { class: "line" }, theirs ? `${name}'s answer is in. It opens when you send yours.` : `${name} hasn't answered yet. Both open when you've both answered.`),
+    text, problem, send,
+    h("p", { class: "note" }, `Only ${name} will ever see this.`)));
+}
+
+function daysBetweenKeys(a, b) {
+  const utc = (k) => { const [y, m, d] = k.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((utc(b) - utc(a)) / 86400000);
+}
+
+function pebbleButton(name) {
+  return h("button", { class: "secondary", onclick: async (e) => {
+    const button = e.currentTarget;
+    button.disabled = true;
+    try { await pebble(); toast(`Pebble sent to ${name}`); } catch (_) { toast("That pebble didn't go through"); }
+    button.disabled = false;
+  } }, `Send ${name} a pebble`);
+}
+
+async function answer(text, questionID) {
+  const s = await session();
+  const sealed = await seal(text);
+  const exists = !!state.day;
+  const body = { fields: {
+    answers: { mapValue: { fields: { [s.uid]: { mapValue: { fields: { sealed: { stringValue: sealed }, at: { timestampValue: new Date().toISOString() } } } } } } } } };
+  let mask = `updateMask.fieldPaths=answers.${s.uid}`;
+  if (!exists) { body.fields.questionID = { stringValue: questionID }; mask += "&updateMask.fieldPaths=questionID"; }
+  await call(`couples/${state.coupleID}/days/${state.today}?${mask}`, { method: "PATCH", body: JSON.stringify(body) });
+}
+
+async function pebble() {
+  const s = await session();
+  const day = await call(`couples/${state.coupleID}/days/${state.today}`);
+  const current = day ? fields(day.fields) : null;
+  const count = ((current && current.pebbles) || {})[s.uid] || 0;
+  const body = { fields: { pebbles: { mapValue: { fields: { [s.uid]: { integerValue: String(count + 1) } } } } } };
+  let mask = `updateMask.fieldPaths=pebbles.${s.uid}`;
+  if (!current) { body.fields.questionID = { stringValue: questionFor(state.couple, state.today).id }; mask += "&updateMask.fieldPaths=questionID"; }
+  await call(`couples/${state.coupleID}/days/${state.today}?${mask}`, { method: "PATCH", body: JSON.stringify(body) });
+}
+
+async function refresh() {
+  if (document.hidden) return;
+  try {
+    const before = JSON.stringify(state.day);
+    await load();
+    if (JSON.stringify(state.day) !== before) render();
+  } catch (_) {}
+}
+
+function used() {
+  paint("otter-alone", { left: partner().fur });
+  show(h("h1", {}, "This invite has already been used."),
+    h("p", {}, `${partner().name} and their partner are already holding paws. Ask for a new invite, or start your own on Pebbling.`));
+}
+
+function gone() {
+  paint("otter-alone", {});
+  show(h("h1", {}, "This invite isn't here any more."),
+    h("p", {}, "Ask your partner to send you a new one from Pebbling."));
+}
+
+function broken() {
+  paint("otter-alone", {});
+  show(h("h1", {}, "This link isn't complete."),
+    h("p", {}, "Open the invite from the message it came in, or ask for it again."));
+}
+
+function offline(retry) {
+  show(h("h1", {}, "We couldn't reach Pebbling."),
+    h("p", {}, "Check your connection and try again."),
+    h("button", { class: "primary", onclick: retry }, "Try again"));
+}
+
+// ---------- start ----------
+
+async function start() {
+  const params = new URLSearchParams(location.search);
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  state.coupleID = params.get("c");
+  const k = fragment.get("k");
+  if (!state.coupleID || !/^[A-Za-z0-9]{22}$/.test(state.coupleID) || !k) return broken();
+  try {
+    const raw = fromBase64(k);
+    if (raw.length !== 32) return broken();
+    state.key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  } catch (_) { return broken(); }
+  try {
+    await load();
+    render();
+  } catch (_) {
+    offline(start);
+  }
+}
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden && state.couple && isMember()) refresh(); });
+start();
+</script>
+</body>
+</html>
