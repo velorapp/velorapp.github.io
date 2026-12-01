@@ -489,7 +489,8 @@ function matchOf(q, mine, theirs) {
   const slack = q.kind === "scale" ? 1 : 0;
   const iGuessed = mine.guess == null ? null : Math.abs(mine.guess - theirs.pick) <= slack;
   const theyGuessed = theirs.guess == null ? null : Math.abs(theirs.guess - mine.pick) <= slack;
-  return { kind: q.kind, iGuessed, theyGuessed, inSync: iGuessed === true && theyGuessed === true };
+  const alike = Math.abs(mine.pick - theirs.pick) <= slack;
+  return { kind: q.kind, iGuessed, theyGuessed, alike, inSync: iGuessed === true && theyGuessed === true };
 }
 
 function headline(m, name) {
@@ -503,6 +504,7 @@ function headline(m, name) {
   if (m.iGuessed && m.theyGuessed) return ["Mind meld.", "You read each other."];
   if (m.iGuessed) return [`You read ${name}.`, `${name} didn't see yours coming.`];
   if (m.theyGuessed) return [`${name} read you.`, `${name}'s answer was the surprise.`];
+  if (m.alike) return ["Secret twins.", "You answered alike, and both guessed otherwise."];
   return ["Plot twist.", "You surprised each other. Ask why tonight."];
 }
 
