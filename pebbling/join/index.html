@@ -837,7 +837,7 @@ function reveal(question, mine, theirs, dayNumber, options = {}) {
 function keepButtons() {
   if (standalone) return [];
   if (APP_STORE_URL && isIPhone) return [getAppButton("secondary")];
-  if (installPrompt) {
+  if (installPrompt && isAndroid) {
     return [h("button", { class: "secondary", onclick: async (e) => {
       const prompt = installPrompt;
       installPrompt = null;
