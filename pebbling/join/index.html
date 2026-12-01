@@ -23,7 +23,7 @@
   html, body { margin: 0; min-height: 100%; background: var(--sea); color: var(--foam); }
   body { font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
   .sea { position: fixed; inset: 0; overflow: hidden; background: var(--sea); }
-  .painting { position: absolute; left: 50%; top: 50%; width: max(100vw, 56.25vh); aspect-ratio: 9 / 16; transform: translate(-50%, -42%); transition: opacity .6s ease; }
+  .painting { position: absolute; left: 50%; top: 50%; width: max(100vw, 60vh); aspect-ratio: 9 / 16; transform: translate(-50%, -48%); }
   .painting img { position: absolute; display: block; }
   .painting .base { inset: 0; width: 100%; height: 100%; }
   .painting .fur { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
@@ -109,11 +109,19 @@ function h(tag, props, ...children) {
   return el;
 }
 
+const brandMark = app.querySelector(".brand svg").cloneNode(true);
+
+// A screen: words at the bottom over the dark water, or (`top`) up by the brand, with the
+// otters left clear in the middle and the buttons at the bottom, like the app.
 function show(...nodes) {
-  app.replaceChildren(
-    h("div", { class: "brand" }, app.querySelector(".brand")?.querySelector("svg")?.cloneNode(true) || "", "Pebbling"),
-    h("div", { class: "spacer" }),
-    h("div", { class: "stack rise" }, ...nodes));
+  app.replaceChildren(h("div", { class: "brand" }, brandMark.cloneNode(true), "Pebbling"),
+    h("div", { class: "spacer" }), h("div", { class: "stack rise" }, ...nodes));
+}
+
+function showSplit(top, bottom) {
+  app.replaceChildren(h("div", { class: "brand" }, brandMark.cloneNode(true), "Pebbling"),
+    h("div", { class: "stack rise", style: "margin-top:28px" }, ...top),
+    h("div", { class: "spacer" }), h("div", { class: "stack rise" }, ...bottom));
 }
 
 function toast(text) {
@@ -260,13 +268,13 @@ function render() {
 function welcome() {
   paint("otter-alone", { left: partner().fur });
   const name = partner().name;
-  show(
+  showSplit([
     h("h1", {}, `${name}'s otter is waiting for you.`),
-    h("p", {}, "Pebbling is one question a day for the two of you. You both answer, and your otters hold paws."),
+    h("p", {}, "Pebbling is one question a day for the two of you. You both answer, and your otters hold paws.")], [
     APP_STORE_URL && isIPhone ? h("a", { class: "button primary", href: APP_STORE_URL }, "Get Pebbling for iPhone") : null,
     h("button", { class: APP_STORE_URL && isIPhone ? "secondary" : "primary", onclick: joinForm }, "Answer here"),
     !APP_STORE_URL && isIPhone ? h("p", { class: "note" }, "Pebbling for iPhone is on its way. Until then, you can answer here.") : null,
-    h("p", { class: "note" }, `Your answers are sealed on your device. Only ${name} can read them.`));
+    h("p", { class: "note" }, `Your answers are sealed on your device. Only ${name} can read them.`)]);
 }
 
 function joinForm() {
@@ -324,8 +332,8 @@ async function today() {
   const day = state.day || {};
   const answers = day.answers || {};
   const mine = answers[state.me];
-  const theirsKey = Object.keys(answers).find((k) => k !== state.me);
-  const theirs = theirsKey ? answers[theirsKey] : null;
+  // In a browser you're always the one who joined: your partner is whoever sent the invite.
+  const theirs = answers[partner().uid] || null;
   const question = (day.questionID && questionByID(day.questionID)) || questionFor(c, state.today);
   const dayNumber = Math.max(1, daysBetweenKeys(c.started, state.today) + 1);
 
