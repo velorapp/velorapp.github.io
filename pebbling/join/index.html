@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pebbling · Your otter is waiting</title>
-<meta name="description" content="One question a day for the two of you. You both answer, and your otters hold paws.">
+<title>Pebbling · Who fell first?</title>
+<meta name="description" content="Your partner answered a question about the two of you. Answer yours and both open.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0C2229">
-<meta property="og:title" content="Your otter is waiting">
-<meta property="og:description" content="One question a day for the two of you. You both answer, and your otters hold paws.">
+<meta property="og:title" content="Who fell first?">
+<meta property="og:description" content="Your partner answered a question about the two of you. Answer yours and both open.">
 <meta property="og:image" content="https://velorapp.github.io/pebbling/join/img/otters-holding.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -153,7 +153,10 @@ const FUR = "honey";
 const isIPhone = /iPhone|iPod/.test(navigator.userAgent);
 
 const app = document.getElementById("app");
-const state = { coupleID: null, key: null, couple: null, me: null, day: null, today: null, name: "", busy: false, timer: null };
+const state = { coupleID: null, key: null, couple: null, me: null, day: null, opener: null, today: null, name: "", busy: false, timer: null };
+// Every couple's first question, "Who fell first?", on a day of its own outside the calendar. The
+// one inviting answers it before sending the invite; the one invited answers it first of all.
+const OPENER_DAY = "9999-12-31";
 
 // ---------- small helpers ----------
 
@@ -291,6 +294,10 @@ async function load() {
   if ((c.members || []).includes(s.uid)) {
     const day = await call(`couples/${state.coupleID}/days/${state.today}`);
     state.day = day ? fields(day.fields) : null;
+    if (!openerOpen()) {
+      const first = await call(`couples/${state.coupleID}/days/${OPENER_DAY}`);
+      state.opener = first ? fields(first.fields) : null;
+    }
   }
   return state.couple;
 }
@@ -305,10 +312,104 @@ function render() {
   const c = state.couple;
   if (!c) return gone();
   if (!isMember()) {
-    const seatTaken = c.joiner && !c.joiner.web;
-    return seatTaken ? used() : welcome();
+    if (c.joiner && !c.joiner.web) return used();
+    // An empty seat: the first question, straight away. A seat a browser held before: its
+    // first question is already answered, so just the name.
+    return c.joiner ? welcome() : first();
   }
+  const answers = (state.opener && state.opener.answers) || {};
+  const mine = answers[state.me], theirs = answers[partner().uid];
+  // (A seat that moved here from another browser finds the first question already open.)
+  if (!mine && !openerOpen() && !state.skippedOpener) return first();
+  if (mine && theirs && !openerSeen()) return openerReveal(mine, theirs);
   return today();
+}
+
+// ---------- the first question ----------
+
+function openerOpen() {
+  const answers = (state.opener && state.opener.answers) || {};
+  return Object.keys(answers).length >= 2;
+}
+
+const seenKey = () => `pebbling.opener.${state.coupleID}`;
+function openerSeen() { try { return localStorage.getItem(seenKey()) === "1"; } catch (_) { return false; } }
+function markOpenerSeen() { try { localStorage.setItem(seenKey(), "1"); } catch (_) {} }
+
+// "Mia answered a question about you two": her answer is in, sealed. Yours, then (if this
+// browser hasn't joined yet) your name, and both open: three taps from the link.
+function first() {
+  paint("otter-alone");
+  const name = partner().name;
+  const question = questionByID(OPENER);
+  const st = state.firstDraft || (state.firstDraft = { pick: null });
+  const joined = isMember();
+  const draw = () => {
+    const otter = (value, side, text) => {
+      const on = st.pick === value;
+      return h("button", { type: "button", class: on ? "on" : st.pick != null ? "off" : "", "aria-pressed": String(on),
+        onclick: () => { st.pick = value; draw(); } },
+        on ? stoneSVG("stone") : null,
+        face(side, 116, on ? "ring" : "ring-soft"), text);
+    };
+    const problem = h("p", { class: "problem", hidden: true });
+    const ready = () => st.pick != null && (joined || state.name.trim());
+    const go = h("button", { class: "primary", disabled: !ready() }, "Open both");
+    go.addEventListener("click", () => openFirst(go, problem, st));
+    const bottom = [h("div", { class: "otters" }, otter(0, "left", "You"), otter(1, "right", name))];
+    if (st.pick != null && !joined) {
+      const input = h("input", { type: "text", id: "name", maxlength: "40", autocomplete: "given-name",
+        placeholder: "Your name", value: state.name, "aria-label": "Your name" });
+      input.addEventListener("input", () => { state.name = input.value; go.disabled = !ready(); });
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter" && ready()) go.click(); });
+      bottom.push(h("div", { class: "rise" }, input));
+      if (!state.name.trim()) setTimeout(() => input.focus(), 0);
+    }
+    bottom.push(problem, go, h("p", { class: "note" }, `Sealed on this device. Only ${name} can read yours.`));
+    showSplit([
+      h("div", { class: "eyebrow" }, `${name} answered this`),
+      h("h1", {}, question.text),
+      h("p", {}, `${name}'s answer is sealed. Answer yours and both open.`)],
+      [h("div", { class: "card stack" }, ...bottom)]);
+  };
+  draw();
+}
+
+async function openFirst(button, problem, st) {
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Opening…";
+  try {
+    if (!isMember()) {
+      await join(state.name.trim().slice(0, 40));
+      await load();
+    }
+    await answer(sealable({ pick: st.pick }), OPENER, OPENER_DAY, !!state.opener);
+    await load();
+    state.firstDraft = null;
+    // Their answer isn't here (an invite from before the first question): today's question, then.
+    if (!openerOpen()) state.skippedOpener = true;
+    render();
+  } catch (e) {
+    problem.hidden = false;
+    problem.textContent = e.status === 403 && !isMember()
+      ? "This invite has already been used."
+      : "That didn't go through. Check your connection and try again.";
+    button.disabled = false;
+    button.textContent = "Open both";
+  }
+}
+
+async function openerReveal(mine, theirs) {
+  paint("otters-holding");
+  let mineText = "", theirText = "";
+  try { mineText = await open(mine.sealed); } catch (_) { mineText = ""; }
+  try { theirText = await open(theirs.sealed); } catch (_) { theirText = ""; }
+  markOpenerSeen();
+  return reveal(questionByID(OPENER), readAnswer(mineText), readAnswer(theirText), 1, {
+    eyebrow: "Your first question",
+    actions: [h("button", { class: "primary", onclick: () => today() }, "Today's question")],
+    note: "One question a day from here, for the two of you." });
 }
 
 function welcome() {
@@ -334,7 +435,7 @@ function joinForm() {
     go.disabled = true;
     go.textContent = "Joining…";
     try {
-      await join(state.name.trim().slice(0, 40), FUR);
+      await join(state.name.trim().slice(0, 40));
       await load();
       render();
     } catch (e) {
@@ -352,15 +453,19 @@ function joinForm() {
   input.focus();
 }
 
-async function join(name, fur) {
+async function join(name) {
   const s = await session();
   const c = state.couple;
   const browser = c.joiner && c.joiner.web ? c.joiner.uid : null;
   const members = (c.members || []).filter((m) => m !== browser).concat([s.uid]);
   const body = { fields: {
-    joiner: { mapValue: { fields: { uid: { stringValue: s.uid }, name: { stringValue: name }, fur: { stringValue: fur }, web: { booleanValue: true } } } },
+    joiner: { mapValue: { fields: { uid: { stringValue: s.uid }, name: { stringValue: name }, fur: { stringValue: FUR }, web: { booleanValue: true } } } },
     members: { arrayValue: { values: members.map((m) => ({ stringValue: m })) } } } };
-  await call(`couples/${state.coupleID}?updateMask.fieldPaths=joiner&updateMask.fieldPaths=members`, { method: "PATCH", body: JSON.stringify(body) });
+  let mask = "updateMask.fieldPaths=joiner&updateMask.fieldPaths=members";
+  // Taking the empty seat starts day 1 today; a seat that moves from another browser keeps its days.
+  const today = todayIn(c.timeZoneID);
+  if (!c.joiner && today > c.started) { body.fields.started = { stringValue: today }; mask += "&updateMask.fieldPaths=started"; }
+  await call(`couples/${state.coupleID}?${mask}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 
 async function today() {
@@ -533,7 +638,7 @@ function quick(question, theirsIn, dayNumber) {
           on ? stoneSVG("stone") : null,
           face(side, 124, on ? "ring" : "ring-soft"), label);
       };
-      nodes.push(h("div", { class: "otters" }, otter(0, "left", "Me"), otter(1, "right", name)));
+      nodes.push(h("div", { class: "otters" }, otter(0, "left", "You"), otter(1, "right", name)));
     } else if (question.kind === "pick") {
       nodes.push(h("div", { class: `choices${question.options.length === 2 ? " two" : ""}` },
         question.options.map((text, i) => {
@@ -600,7 +705,7 @@ async function submit(button, problem, answerValue, questionID, label) {
 }
 
 // Both answered: how it came out, and each answer.
-function reveal(question, mine, theirs, dayNumber) {
+function reveal(question, mine, theirs, dayNumber, options = {}) {
   const name = partner().name;
   const m = matchOf(question, mine, theirs);
   const [title, line] = headline(m, name);
@@ -671,11 +776,11 @@ function reveal(question, mine, theirs, dayNumber) {
   return showSplit([
     h("div", { class: `headline${m && m.inSync ? " sync" : ""}` }, h("h1", {}, title), line ? h("p", {}, line) : null)], [
     h("div", { class: "card stack" },
-      h("div", { class: "eyebrow kelp" }, `Day ${dayNumber} · ${label(question)}`),
+      h("div", { class: "eyebrow kelp" }, options.eyebrow || `Day ${dayNumber} · ${label(question)}`),
       h("h2", {}, question.text),
       ...cards),
-    pebbleButton(name),
-    h("p", { class: "note" }, "A new question arrives tomorrow morning.")]);
+    ...(options.actions || [pebbleButton(name)]),
+    h("p", { class: "note" }, options.note || "A new question arrives tomorrow morning.")]);
 }
 
 function daysBetweenKeys(a, b) {
@@ -692,16 +797,15 @@ function pebbleButton(name) {
   } }, `Send ${name} a pebble`);
 }
 
-async function answer(text, questionID) {
+async function answer(text, questionID, dayKey = state.today, exists = !!state.day) {
   const s = await session();
   // `text` is the sealable form: a little JSON with the words, the pick and the guess.
   const sealed = await seal(text);
-  const exists = !!state.day;
   const body = { fields: {
     answers: { mapValue: { fields: { [s.uid]: { mapValue: { fields: { sealed: { stringValue: sealed }, at: { timestampValue: new Date().toISOString() } } } } } } } } };
   let mask = `updateMask.fieldPaths=answers.${s.uid}`;
   if (!exists) { body.fields.questionID = { stringValue: questionID }; mask += "&updateMask.fieldPaths=questionID"; }
-  await call(`couples/${state.coupleID}/days/${state.today}?${mask}`, { method: "PATCH", body: JSON.stringify(body) });
+  await call(`couples/${state.coupleID}/days/${dayKey}?${mask}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 
 async function pebble() {

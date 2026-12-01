@@ -72,17 +72,13 @@ function slotOf(q) {
   }
 }
 
+// The opener ("Who fell first?") is every couple's first question, on its own day: never a daily one.
 function pool(slot, p) {
-  return QUESTIONS.filter((q) => slotOf(q) === slot && fits(p, q[3]));
+  return QUESTIONS.filter((q) => slotOf(q) === slot && fits(p, q[3]) && q[0] !== OPENER);
 }
 
 function order(slot, seed, p, round) {
-  const list = shuffle(pool(slot, p), `${seed}#${round}#${slot}`);
-  if (round === 0) {
-    const first = list.findIndex((q) => q[0] === OPENER);
-    if (first >= 0) list.unshift(list.splice(first, 1)[0]);
-  }
-  return list;
+  return shuffle(pool(slot, p), `${seed}#${round}#${slot}`);
 }
 
 function rowForDay(index, seed, p) {
