@@ -130,6 +130,32 @@
   .burst svg { position: absolute; width: 18px; height: 18px; left: -9px; top: -9px; opacity: 0; animation: fly 1.6s cubic-bezier(.15,.7,.4,1) forwards; }
   @keyframes fly { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 240px)) rotate(calc(var(--r) * 1.6)); } }
   @media (prefers-reduced-motion: reduce) { .burst { display: none; } .otters .stone { animation: none; } }
+
+  /* El ele: a day's answers opening for the first time, as the app plays it */
+  .painting img.then { inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.6s ease-in-out; }
+  .painting img.then.on { opacity: 1; }
+  .painting img.then.now { transition: none; }
+  .painting { transition: transform .9s cubic-bezier(.2,.8,.2,1); }
+  .painting.lifted { transform: translate(-50%, -60%); }
+  .seals { position: absolute; left: 50%; top: calc(58.6% - 18px); width: 0; height: 0; }
+  .seal { position: absolute; top: -32px; width: 64px; height: 64px; filter: drop-shadow(0 4px 8px rgba(7,22,26,.55)) drop-shadow(0 0 14px rgba(239,231,218,.3));
+    transition: transform 1.8s cubic-bezier(.3,1.25,.5,1); }
+  .seal.l { left: -100px; }
+  .seal.r { left: 36px; }
+  .seals.together .seal.l { transform: translateX(34px); }
+  .seals.together .seal.r { transform: translateX(-34px); }
+  .seal .half { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .5s ease-out, opacity .5s ease-out; }
+  .seals.cracked .seal { filter: drop-shadow(0 4px 8px rgba(7,22,26,.55)); }
+  .seals.cracked .half.a { transform: translate(-3px, 2.5px) rotate(-30deg); opacity: 0; }
+  .seals.cracked .half.b { transform: translate(3px, 2.5px) rotate(30deg); opacity: 0; }
+  .ripple { position: absolute; left: 50%; top: 58.6%; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 2px solid; opacity: 0; animation: ripple 2.8s ease-out infinite; }
+  .ripple.second { animation-delay: 1.4s; }
+  @keyframes ripple { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.6); } }
+  .stack.held { opacity: 0; transform: translateY(40px); pointer-events: none; }
+  .stack.top.held { transform: scale(.94); }
+  .stack.free { transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+  .stack.top.free { transition: opacity .45s ease, transform .7s cubic-bezier(.3,1.5,.5,1); }
+  @media (prefers-reduced-motion: reduce) { .ripple { animation: none; opacity: .5; transform: scale(1.4); } .painting { transition: none; } }
 </style>
 </head>
 <body>
@@ -202,8 +228,8 @@ function show(...nodes) {
 
 function showSplit(top, bottom) {
   app.replaceChildren(h("div", { class: "brand" }, brandMark.cloneNode(true), "Pebbling"),
-    h("div", { class: "stack rise", style: "margin-top:28px" }, ...top),
-    h("div", { class: "spacer" }), h("div", { class: "stack rise" }, ...bottom));
+    h("div", { class: "stack rise top", style: "margin-top:28px" }, ...top),
+    h("div", { class: "spacer" }), h("div", { class: "stack rise bottom" }, ...bottom));
 }
 
 function toast(text) {
@@ -215,8 +241,20 @@ function toast(text) {
 
 // ---------- the painting ----------
 
-function paint(picture) {
-  document.getElementById("painting").replaceChildren(h("img", { class: "base", src: `img/${picture}.jpg`, alt: "" }));
+// `lifted`: the answers' screens raise the water, so the paws stay clear above the answers.
+function paint(picture, lifted = false) {
+  endScene();
+  const painting = document.getElementById("painting");
+  painting.classList.toggle("lifted", lifted);
+  painting.replaceChildren(h("img", { class: "base", src: `img/${picture}.jpg`, alt: "" }));
+}
+
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Where the paws meet on screen: (0.5, 0.586) of the picture, wherever the water is.
+function pawsTop() {
+  const r = document.getElementById("painting").getBoundingClientRect();
+  return r.top + 0.586 * r.height;
 }
 
 // ---------- the couple's key ----------
@@ -425,7 +463,8 @@ async function openFirst(button, problem, st) {
 }
 
 async function openerReveal(mine, theirs) {
-  paint("otters-holding");
+  const fresh = !reducedMotion();
+  paint(fresh ? "otters-drifting" : "otters-holding", true);
   let mineText = "", theirText = "";
   try { mineText = await open(mine.sealed); } catch (_) { mineText = ""; }
   try { theirText = await open(theirs.sealed); } catch (_) { theirText = ""; }
@@ -433,6 +472,7 @@ async function openerReveal(mine, theirs) {
   return reveal(questionByID(OPENER), readAnswer(mineText), readAnswer(theirText), 1, {
     eyebrow: "Your first question",
     dayKey: OPENER_DAY,
+    fresh,
     actions: [h("button", { class: "primary", onclick: () => today() }, "Today's question")],
     note: "One question a day from here, for the two of you." });
 }
@@ -506,14 +546,17 @@ async function today() {
   const dayNumber = Math.max(1, daysBetweenKeys(c.started, state.today) + 1);
 
   if (mine && theirs) {
-    paint("otters-holding");
+    const fresh = !openedBefore(state.today) && !reducedMotion();
+    paint(fresh ? "otters-drifting" : "otters-holding", true);
     let mineText = "", theirText = "";
     try { mineText = await open(mine.sealed); } catch (_) { mineText = ""; }
     try { theirText = await open(theirs.sealed); } catch (_) { theirText = `${name}'s answer can't open on this device. Ask ${name} for a new invite.`; }
-    return reveal(question, readAnswer(mineText), readAnswer(theirText), dayNumber);
+    markOpened(state.today);
+    return reveal(question, readAnswer(mineText), readAnswer(theirText), dayNumber, { fresh });
   }
 
-  paint("otter-alone");
+  // The day's still open: one otter reaching across a small gap to the other.
+  paint("otters-drifting");
   if (mine) {
     state.timer = setInterval(refresh, 15000);
     return show(h("div", { class: "card stack" },
@@ -802,27 +845,7 @@ function reveal(question, mine, theirs, dayNumber, options = {}) {
     if (theirs.text) cards.push(h("div", { class: "answer" }, h("b", {}, name), h("div", {}, theirs.text)));
     if (mine.text) cards.push(h("div", { class: "answer" }, h("b", {}, "You"), h("div", {}, mine.text)));
   }
-  if (m && m.inSync && !document.querySelector(".burst")) {
-    const burst = h("div", { class: "burst", "aria-hidden": "true" });
-    for (let i = 0; i < 14; i++) {
-      const stone = stoneSVG();
-      const angle = -Math.PI * (0.12 + 0.76 * i / 13);
-      const speed = 160 + 90 * Math.abs(Math.sin(i * 78.233));
-      stone.style.setProperty("--x", `${Math.cos(angle) * speed}px`);
-      stone.style.setProperty("--y", `${Math.sin(angle) * speed}px`);
-      stone.style.setProperty("--r", `${(i % 2 ? 1 : -1) * (120 + i * 23 % 140)}deg`);
-      stone.style.animationDelay = `${0.25 + i * 0.015}s`;
-      if (i % 3 === 1) stone.querySelector("path").setAttribute("fill", "#F6B48F");
-      if (i % 3 === 2) stone.querySelector("path").setAttribute("fill", "#9FD9C4");
-      burst.append(stone);
-    }
-    // Where the paws meet in the painting behind (see .painting).
-    const tall = Math.max(innerWidth, innerHeight * 0.6) * 16 / 9;
-    burst.style.top = `${innerHeight / 2 + 0.106 * tall}px`;
-    document.body.append(burst);
-    setTimeout(() => burst.remove(), 2600);
-  }
-  return showSplit([
+  showSplit([
     h("div", { class: `headline${m && m.inSync ? " sync" : ""}` }, h("h1", {}, title), line ? h("p", {}, line) : null)], [
     h("div", { class: "card stack" },
       h("div", { class: "eyebrow kelp" }, options.eyebrow || `Day ${dayNumber} · ${label(question)}`),
@@ -830,6 +853,131 @@ function reveal(question, mine, theirs, dayNumber, options = {}) {
       ...cards),
     ...(options.actions || [pebbleButton(name), ...keepButtons()]),
     h("p", { class: "note" }, options.note || tomorrowNote())]);
+  const inSync = !!(m && m.inSync);
+  if (options.fresh) return playScene(inSync);
+  ripples(inSync);
+  if (inSync) burstStones();
+}
+
+// Pebbles fly from where the paws meet: you read each other.
+function burstStones() {
+  if (document.querySelector(".burst")) return;
+  const burst = h("div", { class: "burst", "aria-hidden": "true" });
+  for (let i = 0; i < 14; i++) {
+    const stone = stoneSVG();
+    const angle = -Math.PI * (0.12 + 0.76 * i / 13);
+    const speed = 160 + 90 * Math.abs(Math.sin(i * 78.233));
+    stone.style.setProperty("--x", `${Math.cos(angle) * speed}px`);
+    stone.style.setProperty("--y", `${Math.sin(angle) * speed}px`);
+    stone.style.setProperty("--r", `${(i % 2 ? 1 : -1) * (120 + i * 23 % 140)}deg`);
+    stone.style.animationDelay = `${0.25 + i * 0.015}s`;
+    if (i % 3 === 1) stone.querySelector("path").setAttribute("fill", "#F6B48F");
+    if (i % 3 === 2) stone.querySelector("path").setAttribute("fill", "#9FD9C4");
+    burst.append(stone);
+  }
+  burst.style.top = `${pawsTop()}px`;
+  document.body.append(burst);
+  setTimeout(() => burst.remove(), 2600);
+}
+
+// Rings on the water where the paws meet: kelp when you read each other, coral when not.
+function ripples(inSync) {
+  const painting = document.getElementById("painting");
+  if (painting.querySelector(".ripple")) return;
+  const color = inSync ? "rgba(159,217,196,.75)" : "rgba(246,180,143,.75)";
+  for (const cls of ["ripple", "ripple second"]) painting.append(h("div", { class: cls, style: `border-color:${color}` }));
+}
+
+// ---------- El ele: the first time a day's answers open here ----------
+
+const openedKey = (day) => `pebbling.opened.${state.coupleID}.${day}`;
+function openedBefore(day) { try { return localStorage.getItem(openedKey(day)) === "1"; } catch (_) { return false; } }
+function markOpened(day) { try { localStorage.setItem(openedKey(day), "1"); } catch (_) {} }
+
+// A pebble with a seal on it, in two halves that fall apart when it cracks.
+let sealCount = 0;
+function sealedPebble(side) {
+  const ns = "http://www.w3.org/2000/svg";
+  const n = ++sealCount;
+  const el = (tag, attrs) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  };
+  const svg = el("svg", { viewBox: "0 0 24 24", class: `seal ${side}`, "aria-hidden": "true" });
+  const defs = el("defs", {});
+  const gradient = el("linearGradient", { id: `pg${n}`, x1: "0", y1: "0", x2: "1", y2: "1" });
+  gradient.append(el("stop", { offset: "0", "stop-color": "#EFE7DA" }), el("stop", { offset: "1", "stop-color": "#EFE7DA", "stop-opacity": ".82" }));
+  const clipA = el("clipPath", { id: `ha${n}` }), clipB = el("clipPath", { id: `hb${n}` });
+  clipA.append(el("rect", { x: "0", y: "0", width: "12.2", height: "24" }));
+  clipB.append(el("rect", { x: "12.2", y: "0", width: "11.8", height: "24" }));
+  defs.append(gradient, clipA, clipB);
+  svg.append(defs);
+  for (const [half, clip] of [["a", `ha${n}`], ["b", `hb${n}`]]) {
+    const g = el("g", { class: `half ${half}`, "clip-path": `url(#${clip})` });
+    g.append(el("path", { d: "M12.6 5.2C16.8 5.2 20.2 8 20.2 11.8C20.2 15.9 16.6 19 12.1 19C7.9 19 4.2 16.3 4.2 12.6C4.2 8.3 8.2 5.2 12.6 5.2Z", fill: `url(#pg${n})` }),
+      el("circle", { cx: "12.2", cy: "12.4", r: "2.4", fill: "#F6B48F" }));
+    svg.append(g);
+  }
+  return svg;
+}
+
+// As the app plays it, about five seconds: two sealed pebbles on the water while the otters
+// come together; they crack as the paws meet (rings, and pebbles flying if you read each other),
+// the answers come up, the verdict last. A tap skips to the end.
+function playScene(inSync) {
+  const painting = document.getElementById("painting");
+  const top = app.querySelector(".stack.top"), bottom = app.querySelector(".stack.bottom");
+  for (const stack of [top, bottom]) { stack.classList.remove("rise"); stack.classList.add("held"); }
+  const holding = h("img", { class: "then", src: "img/otters-holding.jpg", alt: "" });
+  painting.append(holding);
+  const seals = h("div", { class: "seals" });
+  seals.append(sealedPebble("l"), sealedPebble("r"));
+  painting.append(seals);
+
+  const free = (stack) => {
+    stack.classList.add("free");
+    requestAnimationFrame(() => stack.classList.remove("held"));
+  };
+  const crack = () => {
+    seals.classList.add("cracked");
+    ripples(inSync);
+    if (inSync) burstStones();
+    try { navigator.vibrate && navigator.vibrate(inSync ? [18, 60, 18] : 20); } catch (_) {}
+  };
+  const steps = [
+    [600, () => seals.classList.add("together")],
+    [1100, () => holding.classList.add("on")],
+    [2800, crack],
+    [3400, () => seals.remove()],
+    [3500, () => free(bottom)],
+    [4800, () => free(top)],
+  ];
+  scene.timers = steps.map(([at, step]) => setTimeout(step, at));
+  // A tap anywhere: straight to the end.
+  scene.skip = (e) => {
+    if (e && e.type === "keydown" && !["Enter", " ", "Escape"].includes(e.key)) return;
+    endScene();
+    holding.classList.add("now", "on");
+    if (!seals.classList.contains("cracked")) crack();
+    seals.remove();
+    free(bottom);
+    free(top);
+  };
+  document.addEventListener("pointerdown", scene.skip, true);
+  document.addEventListener("keydown", scene.skip, true);
+  scene.timers.push(setTimeout(endScene, 4900));
+}
+
+const scene = { timers: [], skip: null };
+function endScene() {
+  scene.timers.forEach(clearTimeout);
+  scene.timers = [];
+  if (scene.skip) {
+    document.removeEventListener("pointerdown", scene.skip, true);
+    document.removeEventListener("keydown", scene.skip, true);
+    scene.skip = null;
+  }
 }
 
 // The way back tomorrow: the app on iPhone (with the invite copied for it to paste), the Home
