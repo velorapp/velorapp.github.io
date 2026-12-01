@@ -26,7 +26,6 @@
   .painting { position: absolute; left: 50%; top: 50%; width: max(100vw, 60vh); aspect-ratio: 9 / 16; transform: translate(-50%, -48%); }
   .painting img { position: absolute; display: block; }
   .painting .base { inset: 0; width: 100%; height: 100%; }
-  .painting .fur { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
   .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,22,26,.72) 0%, rgba(7,22,26,.12) 30%, rgba(7,22,26,0) 48%, rgba(7,22,26,.86) 74%, rgba(7,22,26,.97) 100%); }
   main { position: relative; min-height: 100vh; min-height: 100dvh; max-width: 480px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
   .brand { display: flex; align-items: center; gap: 10px; font: 700 17px/1 "Bricolage", system-ui; letter-spacing: -.01em; }
@@ -50,11 +49,6 @@
   input[type=text]:focus { border-color: rgba(255,245,234,.45); }
   textarea { background: var(--pebble); color: var(--ink); border: 0; min-height: 150px; resize: vertical; }
   textarea::placeholder { color: rgba(16,38,44,.45); }
-  .furs { display: flex; justify-content: space-between; gap: 8px; }
-  .furs button { width: auto; min-height: 0; flex: 1; flex-direction: column; background: none; color: var(--foam-quiet); font: 500 13px/1 system-ui; gap: 8px; padding: 4px 0; }
-  .furs span.swatch { width: 46px; height: 46px; border-radius: 50%; border: 3px solid transparent; outline: 1px solid rgba(255,245,234,.2); }
-  .furs button[aria-pressed=true] { color: var(--foam); font-weight: 700; }
-  .furs button[aria-pressed=true] span.swatch { border-color: var(--coral); }
   .line { display: flex; gap: 10px; align-items: flex-start; color: var(--foam-soft); font-size: 15px; }
   .answer { background: rgba(255,245,234,.06); border-radius: 18px; padding: 14px 16px; }
   .answer b { display: block; font: 700 13px/1 system-ui; color: var(--foam-soft); margin-bottom: 6px; }
@@ -75,7 +69,6 @@
   .face .face-in { position: absolute; display: block; }
   .face .face-in img { position: absolute; display: block; }
   .face .face-in img.base { inset: 0; width: 100%; height: 100%; }
-  .face .face-in img.fur { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
   .face.ring { box-shadow: 0 0 0 3px var(--coral); }
   .face.ring-kelp { box-shadow: 0 0 0 3px var(--kelp); }
   .face.ring-soft { box-shadow: 0 0 0 2px rgba(255,245,234,.18); }
@@ -155,11 +148,12 @@
 const API_KEY = "AIzaSyDQOG1X55b-xxs4TSD08Dgeo0I03cEDbEk";
 const DB = "https://firestore.googleapis.com/v1/projects/pebbling-ee563/databases/(default)/documents";
 const APP_STORE_URL = null; // The App Store page, once Pebbling is out.
-const FURS = [["cocoa", "Cocoa", "#4A3022"], ["honey", "Honey", "#B9824E"], ["driftwood", "Driftwood", "#8E7C6B"], ["moonlight", "Moonlight", "#D8D0C4"]];
+// Every otter looks as painted. The couple still stores a fur (the rules expect one): always honey here.
+const FUR = "honey";
 const isIPhone = /iPhone|iPod/.test(navigator.userAgent);
 
 const app = document.getElementById("app");
-const state = { coupleID: null, key: null, couple: null, me: null, day: null, today: null, fur: "honey", name: "", busy: false, timer: null };
+const state = { coupleID: null, key: null, couple: null, me: null, day: null, today: null, name: "", busy: false, timer: null };
 
 // ---------- small helpers ----------
 
@@ -197,24 +191,10 @@ function toast(text) {
   setTimeout(() => el.classList.remove("on"), 1800);
 }
 
-// ---------- the painting, each otter in its owner's fur ----------
+// ---------- the painting ----------
 
-let layers = null;
-async function paint(picture, furs) {
-  layers = layers || await fetch("img/layers.json").then((r) => r.json()).catch(() => ({}));
-  const box = document.getElementById("painting");
-  const nodes = [h("img", { class: "base", src: `img/${picture}.jpg`, alt: "" })];
-  for (const [side, fur] of Object.entries(furs)) {
-    const layer = layers[`${picture}.${side}`];
-    if (!layer || !fur || fur === layer.painted) continue;
-    const img = h("img", { class: "fur", src: `img/${picture}.${side}.${fur}.jpg`, alt: "" });
-    Object.assign(img.style, { left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, width: `${layer.w * 100}%`, height: `${layer.h * 100}%` });
-    const mask = `url(img/${picture}.${side}.mask.png)`;
-    img.style.webkitMaskImage = mask;
-    img.style.maskImage = mask;
-    nodes.push(img);
-  }
-  box.replaceChildren(...nodes);
+function paint(picture) {
+  document.getElementById("painting").replaceChildren(h("img", { class: "base", src: `img/${picture}.jpg`, alt: "" }));
 }
 
 // ---------- the couple's key ----------
@@ -332,7 +312,7 @@ function render() {
 }
 
 function welcome() {
-  paint("otter-alone", { left: partner().fur });
+  paint("otter-alone");
   const name = partner().name;
   showSplit([
     h("h1", {}, `${name}'s otter is waiting for you.`),
@@ -348,20 +328,13 @@ function joinForm() {
   const input = h("input", { type: "text", id: "name", maxlength: "40", autocomplete: "given-name", placeholder: "Your name", value: state.name });
   const go = h("button", { class: "primary", disabled: !state.name.trim() }, `Hold paws with ${name}`);
   input.addEventListener("input", () => { state.name = input.value; go.disabled = !input.value.trim(); });
-  const furs = h("div", { class: "furs", role: "group", "aria-label": "Fur" },
-    FURS.map(([id, label, color]) => {
-      const b = h("button", { type: "button", "aria-pressed": String(state.fur === id) },
-        h("span", { class: "swatch", style: `background:${color}` }), label);
-      b.addEventListener("click", () => { state.fur = id; for (const x of furs.children) x.setAttribute("aria-pressed", String(x === b)); });
-      return b;
-    }));
   const problem = h("p", { class: "problem", hidden: true });
   go.addEventListener("click", async () => {
     if (go.disabled) return;
     go.disabled = true;
     go.textContent = "Joining…";
     try {
-      await join(state.name.trim().slice(0, 40), state.fur);
+      await join(state.name.trim().slice(0, 40), FUR);
       await load();
       render();
     } catch (e) {
@@ -373,9 +346,8 @@ function joinForm() {
   });
   show(h("div", { class: "card stack" },
     h("h2", {}, "This is you."),
-    h("p", {}, `Pick your otter. ${name} picked theirs.`),
+    h("p", {}, "Your otter needs a name. Yours will do."),
     h("div", {}, h("label", { for: "name" }, "Your name"), input),
-    h("div", {}, h("label", {}, "Fur"), furs),
     problem, go));
   input.focus();
 }
@@ -401,17 +373,16 @@ async function today() {
   const theirs = answers[partner().uid] || null;
   const question = (day.questionID && questionByID(day.questionID)) || questionFor(c, state.today);
   const dayNumber = Math.max(1, daysBetweenKeys(c.started, state.today) + 1);
-  await ensureLayers();
 
   if (mine && theirs) {
-    paint("otters-holding", { left: myFur(), right: partner().fur });
+    paint("otters-holding");
     let mineText = "", theirText = "";
     try { mineText = await open(mine.sealed); } catch (_) { mineText = ""; }
     try { theirText = await open(theirs.sealed); } catch (_) { theirText = "This answer was sealed with another key."; }
     return reveal(question, readAnswer(mineText), readAnswer(theirText), dayNumber);
   }
 
-  paint("otter-alone", { left: partner().fur });
+  paint("otter-alone");
   if (mine) {
     state.timer = setInterval(refresh, 15000);
     return show(h("div", { class: "card stack" },
@@ -508,30 +479,12 @@ function headline(m, name) {
   return ["Plot twist.", "You surprised each other. Ask why tonight."];
 }
 
-let layersLoaded = null;
-function ensureLayers() {
-  layersLoaded = layersLoaded || fetch("img/layers.json").then((r) => r.json()).catch(() => ({})).then((l) => { layers = layers || l; });
-  return layersLoaded;
-}
-
-const myFur = () => { const c = state.couple; return c.joiner && c.joiner.uid === state.me ? c.joiner.fur : "honey"; };
-
-// An otter's whole head, cut from the holding painting in its owner's fur: yours on the left.
+// An otter's whole head, cut from the holding painting: yours on the left.
 function face(side, size, ring) {
-  const fur = side === "left" ? myFur() : partner().fur;
   const head = side === "left" ? [0.36, 0.43] : [0.635, 0.435];
   const w = size * 5, ht = w * 16 / 9;
   const inner = h("span", { class: "face-in", style: `width:${w}px;height:${ht}px;left:${size / 2 - head[0] * w}px;top:${size / 2 - head[1] * ht}px` },
     h("img", { class: "base", src: "img/otters-holding.jpg", alt: "" }));
-  const layer = layers && layers[`otters-holding.${side}`];
-  if (layer && fur && fur !== layer.painted) {
-    const img = h("img", { class: "fur", src: `img/otters-holding.${side}.${fur}.jpg`, alt: "" });
-    Object.assign(img.style, { left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, width: `${layer.w * 100}%`, height: `${layer.h * 100}%` });
-    const mask = `url(img/otters-holding.${side}.mask.png)`;
-    img.style.webkitMaskImage = mask;
-    img.style.maskImage = mask;
-    inner.append(img);
-  }
   return h("span", { class: `face${ring ? " " + ring : ""}`, style: `width:${size}px;height:${size}px`, "aria-hidden": "true" }, inner);
 }
 
@@ -776,19 +729,19 @@ async function refresh() {
 }
 
 function used() {
-  paint("otter-alone", { left: partner().fur });
+  paint("otter-alone");
   show(h("h1", {}, "This invite has already been used."),
     h("p", {}, `${partner().name} and their partner are already holding paws. Ask for a new invite, or start your own on Pebbling.`));
 }
 
 function gone() {
-  paint("otter-alone", {});
+  paint("otter-alone");
   show(h("h1", {}, "This invite isn't here any more."),
     h("p", {}, "Ask your partner to send you a new one from Pebbling."));
 }
 
 function broken() {
-  paint("otter-alone", {});
+  paint("otter-alone");
   show(h("h1", {}, "This link isn't complete."),
     h("p", {}, "Open the invite from the message it came in, or ask for it again."));
 }
