@@ -640,7 +640,8 @@ function quick(question, theirsIn, dayNumber) {
   const draw = () => {
     const nodes = [
       h("div", { class: "eyebrow" }, label(question), theirsIn ? h("span", { class: "pill" }, "Your turn") : null),
-      h("h2", {}, question.text)];
+      // While guessing, the question as it reads for your partner's answer, where there is one.
+      h("h2", {}, st.guessing && question.guess ? question.guess.split("{name}").join(name) : question.text)];
     if (theirsIn) nodes.push(h("div", {}, h("span", { class: "tag" }, h("b", {}, "✓"), `${name} answered`)));
     if (guesses) {
       const chip = (side, text, on, done, go) => h("button", { type: "button", class: on ? "on" : "", onclick: go },
