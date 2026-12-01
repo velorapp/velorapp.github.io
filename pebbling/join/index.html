@@ -12,6 +12,8 @@
 <meta property="og:description" content="Your partner answered a question about the two of you. Answer yours and both open.">
 <meta property="og:image" content="https://velorapp.github.io/pebbling/join/img/otters-holding.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Pebbling">
 <link rel="preload" href="/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   @font-face { font-family: "Bricolage"; src: url("/bricolage-latin.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
@@ -151,9 +153,26 @@ const APP_STORE_URL = null; // The App Store page, once Pebbling is out.
 // Every otter looks as painted. The couple still stores a fur (the rules expect one): always honey here.
 const FUR = "honey";
 const isIPhone = /iPhone|iPod/.test(navigator.userAgent);
+const isApple = isIPhone || /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(navigator.userAgent);
+// Opened from the Home Screen, as an app of its own.
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+// Keeping the page on the Home Screen. Where a browser installs pages (Chrome on Android), the page
+// brings a manifest and a worker, and its own "Add to Home Screen" button after the answers open;
+// the installed page opens on the last invite this browser held (it starts without the link). On
+// iPhone and iPad the Home Screen keeps the link itself (Share › Add to Home Screen), and the app
+// is the way to keep it.
+let installPrompt = null;
+if (!isApple) {
+  document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: "manifest.webmanifest" }));
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  addEventListener("beforeinstallprompt", (event) => { event.preventDefault(); installPrompt = event; });
+  addEventListener("appinstalled", () => { installPrompt = null; });
+}
 
 const app = document.getElementById("app");
-const state = { coupleID: null, key: null, couple: null, me: null, day: null, opener: null, today: null, name: "", busy: false, timer: null };
+const state = { coupleID: null, key: null, k: null, couple: null, me: null, day: null, opener: null, today: null, name: "", busy: false, timer: null };
 // Every couple's first question, "Who fell first?", on a day of its own outside the calendar. The
 // one inviting answers it before sending the invite; the one invited answers it first of all.
 const OPENER_DAY = "9999-12-31";
@@ -266,6 +285,11 @@ function decode(v) {
   return null;
 }
 function fields(f) { const o = {}; for (const [k, v] of Object.entries(f || {})) o[k] = decode(v); return o; }
+
+// An update mask's query: Firestore takes a name as it is only if it starts with a letter or _
+// (a uid can start with a digit), so any other part goes in backticks.
+const fieldPath = (...parts) => parts.map((p) => /^[A-Za-z_][A-Za-z_0-9]*$/.test(p) ? p : "`" + p.replace(/[`\\]/g, "\\$&") + "`").join(".");
+const maskOf = (...paths) => paths.map((p) => `updateMask.fieldPaths=${encodeURIComponent(p)}`).join("&");
 
 async function call(path, options = {}) {
   const s = await session();
@@ -413,13 +437,14 @@ async function openerReveal(mine, theirs) {
     note: "One question a day from here, for the two of you." });
 }
 
+// The seat was taken in another browser: the same person on another device, usually.
 function welcome() {
   paint("otter-alone");
   const name = partner().name;
   showSplit([
-    h("h1", {}, `${name}'s otter is waiting for you.`),
-    h("p", {}, "Pebbling is one question a day for the two of you. You both answer, and your otters hold paws.")], [
-    APP_STORE_URL && isIPhone ? h("a", { class: "button primary", href: APP_STORE_URL }, "Get Pebbling for iPhone") : null,
+    h("h1", {}, `${name} saved you a spot.`),
+    h("p", {}, "Today's question for you two is waiting. Answers open only when you've both answered.")], [
+    APP_STORE_URL && isIPhone ? getAppButton("primary") : null,
     h("button", { class: APP_STORE_URL && isIPhone ? "secondary" : "primary", onclick: joinForm }, "Answer here"),
     !APP_STORE_URL && isIPhone ? h("p", { class: "note" }, "Pebbling for iPhone is on its way. Until then, you can answer here.") : null,
     h("p", { class: "note" }, `Your answers are sealed on your device. Only ${name} can read them.`)]);
@@ -484,7 +509,7 @@ async function today() {
     paint("otters-holding");
     let mineText = "", theirText = "";
     try { mineText = await open(mine.sealed); } catch (_) { mineText = ""; }
-    try { theirText = await open(theirs.sealed); } catch (_) { theirText = "This answer was sealed with another key."; }
+    try { theirText = await open(theirs.sealed); } catch (_) { theirText = `${name}'s answer can't open on this device. Ask ${name} for a new invite.`; }
     return reveal(question, readAnswer(mineText), readAnswer(theirText), dayNumber);
   }
 
@@ -494,7 +519,9 @@ async function today() {
     return show(h("div", { class: "card stack" },
       h("div", { class: "eyebrow" }, label(question), h("span", { class: "pill kelp" }, "Sent")),
       h("h2", {}, question.text),
-      h("p", {}, `Yours is on its way. Both open when ${name} answers.`),
+      h("p", {}, standalone
+        ? `Sent. It opens when ${name} answers. Come back tonight.`
+        : `Sent. It opens when ${name} answers. There's no ping here, so come back to this link tonight.`),
       pebbleButton(name)));
   }
 
@@ -509,7 +536,8 @@ async function today() {
   const problem = h("p", { class: "problem", hidden: true });
   send.addEventListener("click", () => submit(send, problem, { text: text.value.trim() }, question.id, `Send to ${name}`));
   show(h("div", { class: "card stack" },
-    h("div", { class: "eyebrow" }, label(question), theirs ? h("span", { class: "pill" }, "Your turn") : null),
+    h("div", { class: "eyebrow" }, label(question), theirs ? h("span", { class: "pill" }, "Your turn")
+      : day.swappedFrom ? h("span", { class: "pill" }, "Lighter one") : null),
     h("h2", {}, question.text),
     h("div", { class: "line" }, theirs ? `${name}'s answer is in. It opens when you send yours.` : `${name} hasn't answered yet. Both open when you've both answered.`),
     text, problem, send,
@@ -800,8 +828,44 @@ function reveal(question, mine, theirs, dayNumber, options = {}) {
       h("div", { class: "eyebrow kelp" }, options.eyebrow || `Day ${dayNumber} · ${label(question)}`),
       h("h2", {}, question.text),
       ...cards),
-    ...(options.actions || [pebbleButton(name)]),
-    h("p", { class: "note" }, options.note || "A new question arrives tomorrow morning.")]);
+    ...(options.actions || [pebbleButton(name), ...keepButtons()]),
+    h("p", { class: "note" }, options.note || tomorrowNote())]);
+}
+
+// The way back tomorrow: the app on iPhone (with the invite copied for it to paste), the Home
+// Screen elsewhere.
+function keepButtons() {
+  if (standalone) return [];
+  if (APP_STORE_URL && isIPhone) return [getAppButton("secondary")];
+  if (installPrompt) {
+    return [h("button", { class: "secondary", onclick: async (e) => {
+      const prompt = installPrompt;
+      installPrompt = null;
+      e.currentTarget.remove();
+      try { await prompt.prompt(); } catch (_) {}
+    } }, "Add Pebbling to your Home Screen")];
+  }
+  return [];
+}
+
+function tomorrowNote() {
+  if (standalone) return "Tomorrow's question opens right here.";
+  if (APP_STORE_URL && isIPhone) return "Tomorrow's question opens at this same link, or in the app.";
+  if (isApple || isAndroid) return "Tomorrow's question opens at this same link. Add it to your Home Screen.";
+  return "Tomorrow's question opens at this same link. Bookmark it.";
+}
+
+// The app, with the invite copied on the way: Pebbling's first screen offers to paste it, and
+// opens right into the two of you.
+function inviteLink() {
+  return `${location.origin}${location.pathname}?c=${state.coupleID}#k=${state.k}`;
+}
+
+function getAppButton(kind) {
+  return h("button", { class: kind, onclick: async () => {
+    try { await navigator.clipboard.writeText(inviteLink()); toast("Invite copied. In Pebbling, tap Paste."); } catch (_) {}
+    setTimeout(() => { location.href = APP_STORE_URL; }, 900);
+  } }, "Keep your otter: get Pebbling");
 }
 
 function daysBetweenKeys(a, b) {
@@ -824,8 +888,8 @@ async function answer(text, questionID, dayKey = state.today, exists = !!state.d
   const sealed = await seal(text);
   const body = { fields: {
     answers: { mapValue: { fields: { [s.uid]: { mapValue: { fields: { sealed: { stringValue: sealed }, at: { timestampValue: new Date().toISOString() } } } } } } } } };
-  let mask = `updateMask.fieldPaths=answers.${s.uid}`;
-  if (!exists) { body.fields.questionID = { stringValue: questionID }; mask += "&updateMask.fieldPaths=questionID"; }
+  let mask = maskOf(fieldPath("answers", s.uid));
+  if (!exists) { body.fields.questionID = { stringValue: questionID }; mask += "&" + maskOf("questionID"); }
   await call(`couples/${state.coupleID}/days/${dayKey}?${mask}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 
@@ -835,8 +899,8 @@ async function pebble() {
   const current = day ? fields(day.fields) : null;
   const count = ((current && current.pebbles) || {})[s.uid] || 0;
   const body = { fields: { pebbles: { mapValue: { fields: { [s.uid]: { integerValue: String(count + 1) } } } } } };
-  let mask = `updateMask.fieldPaths=pebbles.${s.uid}`;
-  if (!current) { body.fields.questionID = { stringValue: questionFor(state.couple, state.today).id }; mask += "&updateMask.fieldPaths=questionID"; }
+  let mask = maskOf(fieldPath("pebbles", s.uid));
+  if (!current) { body.fields.questionID = { stringValue: questionFor(state.couple, state.today).id }; mask += "&" + maskOf("questionID"); }
   await call(`couples/${state.coupleID}/days/${state.today}?${mask}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 
@@ -855,8 +919,8 @@ async function refresh() {
 
 function used() {
   paint("otter-alone");
-  show(h("h1", {}, "This invite has already been used."),
-    h("p", {}, `${partner().name} and their partner are already holding paws. Ask for a new invite, or start your own on Pebbling.`));
+  show(h("h1", {}, "This invite was already used."),
+    h("p", {}, `It's open on another device. Ask ${partner().name} for a new one, or start your own on Pebbling.`));
 }
 
 function gone() {
@@ -883,8 +947,14 @@ async function start() {
   const params = new URLSearchParams(location.search);
   const fragment = new URLSearchParams(location.hash.slice(1));
   state.coupleID = params.get("c");
-  const k = fragment.get("k");
+  let k = fragment.get("k");
+  // Opened from the Home Screen (the installed page starts without the link): the last invite.
+  if (!state.coupleID && !k) {
+    try { ({ c: state.coupleID, k } = JSON.parse(localStorage.getItem("pebbling.link") || "{}")); } catch (_) {}
+  }
   if (!state.coupleID || !/^[A-Za-z0-9]{22}$/.test(state.coupleID) || !k) return broken();
+  state.k = k;
+  try { localStorage.setItem("pebbling.link", JSON.stringify({ c: state.coupleID, k })); } catch (_) {}
   try {
     const raw = fromBase64(k);
     if (raw.length !== 32) return broken();
