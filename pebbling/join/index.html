@@ -210,6 +210,56 @@ if (!isApple) {
   addEventListener("appinstalled", () => { installPrompt = null; });
 }
 
+// Pushes in a browser (Android and computers): "Mia answered" when it's your turn, through Firebase
+// Cloud Messaging, under the app's own rule (at most one a day). The browser's token is kept where
+// the app keeps a phone's (couples/{id}/devices/{you}, which only the server reads); the worker
+// shows the push, and a tap opens this page on the last invite.
+const PUSH = { sdk: "https://www.gstatic.com/firebasejs/13.4.0", senderID: "853540864739",
+  appID: "1:853540864739:web:54297599b65d242c19bbd6",
+  vapidKey: "BA1hO7MZdZqvBfEKWxp8Klb_Wx9NiGcAlWf0epyDew0WM-WHhAblO2Cg94PIprvr6DVavGIftMfrJJrXjXVVRpM" };
+const pushSupported = () => !isApple && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const pushKey = () => `pebbling.push.${state.coupleID}`;
+function pushOn() {
+  try { return pushSupported() && Notification.permission === "granted" && localStorage.getItem(pushKey()) === "1"; } catch (_) { return false; }
+}
+
+async function turnOnPushes() {
+  if ((await Notification.requestPermission()) !== "granted") return false;
+  const registration = await navigator.serviceWorker.register("sw.js");
+  const [{ initializeApp }, { getMessaging, getToken }] = await Promise.all([
+    import(`${PUSH.sdk}/firebase-app.js`), import(`${PUSH.sdk}/firebase-messaging.js`)]);
+  const firebase = initializeApp({ apiKey: API_KEY, projectId: "pebbling-ee563", messagingSenderId: PUSH.senderID, appId: PUSH.appID }, "push");
+  const token = await getToken(getMessaging(firebase), { vapidKey: PUSH.vapidKey, serviceWorkerRegistration: registration });
+  if (!token) return false;
+  const s = await session();
+  const body = { fields: { token: { stringValue: token }, updatedAt: { timestampValue: new Date().toISOString() }, web: { booleanValue: true } } };
+  await call(`couples/${state.coupleID}/devices/${s.uid}?${maskOf("token", "updatedAt", "web")}`, { method: "PATCH", body: JSON.stringify(body) });
+  try { localStorage.setItem(pushKey(), "1"); } catch (_) {}
+  return true;
+}
+
+// "Tell me when Mia answers": offered once the page can push and hasn't been told no.
+function pushButton() {
+  if (!pushSupported() || pushOn() || Notification.permission === "denied") return null;
+  const name = partner().name;
+  const label = `Tell me when ${name} answers`;
+  const button = h("button", { class: "secondary" }, label);
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    button.textContent = "Turning on…";
+    let on = false;
+    try { on = await turnOnPushes(); } catch (_) {}
+    if (on) return button.replaceWith(h("p", { class: "note" }, `You'll get a ping when ${name} answers.`));
+    if (Notification.permission === "denied") {
+      return button.replaceWith(h("p", { class: "note" }, "Notifications are off for this page in your browser's settings."));
+    }
+    button.disabled = false;
+    button.textContent = label;
+    toast("That didn't work. Try again in a moment.");
+  });
+  return button;
+}
+
 const app = document.getElementById("app");
 const state = { coupleID: null, key: null, k: null, couple: null, me: null, day: null, opener: null, today: null, name: "", busy: false, timer: null };
 // Every couple's first question, "Who fell first?", on a day of its own outside the calendar. The
@@ -624,10 +674,11 @@ async function today() {
     return show(h("div", { class: "card stack" },
       h("div", { class: "eyebrow" }, label(question), h("span", { class: "pill kelp" }, "Sent")),
       h("h2", {}, question.text),
-      h("p", {}, standalone
-        ? `Sent. It opens when ${name} answers. Come back tonight.`
+      h("p", {}, pushOn() ? `Sent. It opens when ${name} answers, and you'll get a ping.`
+        : pushSupported() ? `Sent. It opens when ${name} answers.`
+        : standalone ? `Sent. It opens when ${name} answers. Come back tonight.`
         : `Sent. It opens when ${name} answers. There's no ping here, so come back to this link tonight.`),
-      pebbleButton(name)), ...syncButtons());
+      pushButton(), pebbleButton(name)), ...syncButtons());
   }
 
   state.timer = setInterval(refresh, 30000);
@@ -933,7 +984,7 @@ function reveal(question, mine, theirs, dayNumber, options = {}) {
       h("h2", {}, question.text),
       ...cards),
     ...(options.before || []),
-    ...(options.actions || [pebbleButton(name), ...syncButtons(), ...keepButtons()]),
+    ...(options.actions || [pebbleButton(name), pushButton(), ...syncButtons(), ...keepButtons()]),
     options.note === "" ? null : h("p", { class: "note" }, options.note || tomorrowNote())]);
   const inSync = !!(m && m.inSync);
   if (options.fresh) return playScene(inSync);
@@ -1223,10 +1274,11 @@ function keepButtons() {
 }
 
 function tomorrowNote() {
-  if (standalone) return "Tomorrow's question opens right here.";
+  const ping = pushOn() ? ` You'll get a ping when ${partner().name} answers.` : "";
+  if (standalone) return "Tomorrow's question opens right here." + ping;
   if (APP_STORE_URL && isIPhone) return "Tomorrow's question opens at this same link, or in the app.";
-  if (isApple || isAndroid) return "Tomorrow's question opens at this same link. Add it to your Home Screen.";
-  return "Tomorrow's question opens at this same link. Bookmark it.";
+  if (isApple || isAndroid) return "Tomorrow's question opens at this same link. Add it to your Home Screen." + ping;
+  return "Tomorrow's question opens at this same link. Bookmark it." + ping;
 }
 
 // The app, with the invite copied on the way: Pebbling's first screen offers to paste it, and
@@ -1343,6 +1395,10 @@ async function start() {
 }
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state.couple && isMember()) refresh(); });
+// A push tapped while the page is open: the day, fresh.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (event) => { if (event.data === "refresh" && state.couple && isMember()) refresh(); });
+}
 start();
 </script>
 </body>
