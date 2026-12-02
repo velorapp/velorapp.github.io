@@ -360,8 +360,26 @@ async function load() {
       const first = await call(`couples/${state.coupleID}/days/${OPENER_DAY}`);
       state.opener = first ? fields(first.fields) : null;
     }
+    await loadAhead();
   }
   return state.couple;
+}
+
+// The Sync Test half the inviter played while waiting: rounds on the first question's day
+// ("9999-12-31-2" on), outside the calendar like it. A couple with a partner in a browser has no
+// other rounds, so one page of them is all of them.
+async function loadAhead() {
+  try {
+    const list = await call(`couples/${state.coupleID}/rounds?pageSize=60`);
+    const prefix = `${OPENER_DAY}-`;
+    state.ahead = ((list && list.documents) || [])
+      .map((d) => ({ key: d.name.split("/").pop(), ...fields(d.fields) }))
+      .filter((r) => r.key.startsWith(prefix) && r.deck === "sync")
+      .map((r) => ({ ...r, number: Number(r.key.slice(prefix.length)), answers: r.answers || {} }))
+      .sort((a, b) => a.number - b.number);
+  } catch (_) {
+    state.ahead = state.ahead || [];
+  }
 }
 
 // ---------- screens ----------
@@ -469,11 +487,13 @@ async function openerReveal(mine, theirs) {
   try { mineText = await open(mine.sealed); } catch (_) { mineText = ""; }
   try { theirText = await open(theirs.sealed); } catch (_) { theirText = ""; }
   markOpenerSeen();
+  const waiting = aheadWaiting().length > 0;
   return reveal(questionByID(OPENER), readAnswer(mineText), readAnswer(theirText), 1, {
     eyebrow: "Your first question",
     dayKey: OPENER_DAY,
     fresh,
-    actions: [h("button", { class: "primary", onclick: () => today() }, "Today's question")],
+    before: waiting ? [syncCard()] : [],
+    actions: [h("button", { class: waiting ? "secondary" : "primary", onclick: () => today() }, "Today's question")],
     note: "One question a day from here, for the two of you." });
 }
 
@@ -565,7 +585,7 @@ async function today() {
       h("p", {}, standalone
         ? `Sent. It opens when ${name} answers. Come back tonight.`
         : `Sent. It opens when ${name} answers. There's no ping here, so come back to this link tonight.`),
-      pebbleButton(name)));
+      pebbleButton(name)), ...syncButtons());
   }
 
   state.timer = setInterval(refresh, 30000);
@@ -698,11 +718,13 @@ const stoneSVG = (cls) => {
 };
 
 // A quick day: your tap, then (this or that, a scale) your guess at your partner's.
-function quick(question, theirsIn, dayNumber) {
+// `options`: a round of the Sync Test instead of the day (`eyebrow`, `draftKey`, and `send`, which
+// takes the answer where it goes).
+function quick(question, theirsIn, dayNumber, options = {}) {
   const name = partner().name;
   const guesses = question.kind === "pick" || question.kind === "scale";
   // What's been tapped survives the page drawing itself again (the partner answering meanwhile).
-  const key = `${state.today}/${question.id}`;
+  const key = options.draftKey || `${state.today}/${question.id}`;
   if (!state.draft || state.draft.key !== key) state.draft = { key, mine: null, guess: null, guessing: false, note: "", noting: false };
   const st = state.draft;
   const problem = h("p", { class: "problem", hidden: true });
@@ -710,7 +732,7 @@ function quick(question, theirsIn, dayNumber) {
   const complete = () => st.mine != null && (!guesses || st.guess != null);
   const draw = () => {
     const nodes = [
-      h("div", { class: "eyebrow" }, label(question), theirsIn ? h("span", { class: "pill" }, "Your turn") : null),
+      h("div", { class: "eyebrow" }, options.eyebrow || label(question), theirsIn ? h("span", { class: "pill" }, "Your turn") : null),
       // While guessing, the question as it reads for your partner's answer, where there is one.
       h("h2", {}, st.guessing && question.guess ? question.guess.split("{name}").join(name) : question.text)];
     if (theirsIn) nodes.push(h("div", {}, h("span", { class: "tag" }, h("b", {}, "✓"), `${name} answered`)));
@@ -771,12 +793,29 @@ function quick(question, theirsIn, dayNumber) {
     const refreshButton = () => { button.disabled = next ? st.mine == null : !complete(); };
     button.addEventListener("click", () => {
       if (next) { st.guessing = true; draw(); return; }
-      submit(button, problem, { text: st.note.trim(), pick: st.mine, guess: guesses ? st.guess : null }, question.id, `Send to ${name}`);
+      const value = { text: st.note.trim(), pick: st.mine, guess: guesses ? st.guess : null };
+      if (options.send) return sending(button, problem, `Send to ${name}`, () => options.send(value));
+      submit(button, problem, value, question.id, `Send to ${name}`);
     });
     nodes.push(problem, button, h("p", { class: "note" }, `Only ${name} will ever see this.`));
     show(h("div", { class: "card stack" }, ...nodes));
   };
   draw();
+}
+
+// Runs `work` behind the button: "Sending…" while it goes, and a word if it doesn't.
+async function sending(button, problem, label, work) {
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Sending…";
+  try {
+    await work();
+  } catch (e) {
+    problem.hidden = false;
+    problem.textContent = "That didn't go through. Check your connection and try again.";
+    button.disabled = false;
+    button.textContent = label;
+  }
 }
 
 // Sends an answer (words, or a pick and a guess), sealed here first.
@@ -851,8 +890,9 @@ function reveal(question, mine, theirs, dayNumber, options = {}) {
       h("div", { class: "eyebrow kelp" }, options.eyebrow || `Day ${dayNumber} · ${label(question)}`),
       h("h2", {}, question.text),
       ...cards),
-    ...(options.actions || [pebbleButton(name), ...keepButtons()]),
-    h("p", { class: "note" }, options.note || tomorrowNote())]);
+    ...(options.before || []),
+    ...(options.actions || [pebbleButton(name), ...syncButtons(), ...keepButtons()]),
+    options.note === "" ? null : h("p", { class: "note" }, options.note || tomorrowNote())]);
   const inSync = !!(m && m.inSync);
   if (options.fresh) return playScene(inSync);
   ripples(inSync);
@@ -886,6 +926,103 @@ function ripples(inSync) {
   if (painting.querySelector(".ripple")) return;
   const color = inSync ? "rgba(159,217,196,.75)" : "rgba(246,180,143,.75)";
   for (const cls of ["ripple", "ripple second"]) painting.append(h("div", { class: cls, style: `border-color:${color}` }));
+}
+
+// ---------- the Sync Test: the half Mia played while waiting for you ----------
+
+// The inviter's rounds still waiting for your half, in order.
+function aheadWaiting() {
+  return (state.ahead || []).filter((r) => r.answers[partner().uid] && !r.answers[state.me]);
+}
+
+function syncCard() {
+  const name = partner().name;
+  return h("div", { class: "card stack" },
+    h("div", { class: "eyebrow" }, "Sync Test"),
+    h("h2", {}, `${name} played the Sync Test while waiting for you.`),
+    h("p", { style: "margin:0" }, "Play your half and see how in sync you are."),
+    h("button", { class: "primary", onclick: () => syncTest() }, "Play your half"));
+}
+
+// On the day's screens, while the half waits: one more button.
+function syncButtons() {
+  if (!aheadWaiting().length) return [];
+  return [h("button", { class: "secondary", onclick: () => syncTest() }, `Play the Sync Test ${partner().name} left you`)];
+}
+
+const syncLabel = (r) => `Sync Test · ${r.number - 1} of ${SYNC_TEST.length}`;
+
+// The next round of the inviter's half: answer it, and it opens.
+function syncTest() {
+  clearInterval(state.timer);
+  const round = aheadWaiting()[0];
+  const question = round && questionByID(round.questionID);
+  if (!question) return syncScore();
+  paint("otters-drifting");
+  quick(question, true, 0, {
+    eyebrow: syncLabel(round),
+    draftKey: round.key,
+    send: async (value) => {
+      await answerRound(sealable(value), round.key);
+      await loadAhead();
+      await syncRound(round.key);
+    },
+  });
+}
+
+async function syncRound(key) {
+  const round = (state.ahead || []).find((r) => r.key === key);
+  const question = round && questionByID(round.questionID);
+  if (!question || !round.answers[state.me] || !round.answers[partner().uid]) return syncTest();
+  let mine = {}, theirs = {};
+  try { mine = readAnswer(await open(round.answers[state.me].sealed)); } catch (_) {}
+  try { theirs = readAnswer(await open(round.answers[partner().uid].sealed)); } catch (_) {}
+  const more = aheadWaiting().length > 0;
+  paint("otters-holding", true);
+  reveal(question, mine, theirs, 0, {
+    eyebrow: syncLabel(round),
+    dayKey: key,
+    actions: [h("button", { class: "primary", onclick: () => (more ? syncTest() : syncScore()) }, more ? "Next" : "See your score")],
+    note: "" });
+}
+
+// Rounds both answered, and how many of them you read each other on.
+async function syncScore() {
+  let held = 0, inSync = 0;
+  for (const r of state.ahead || []) {
+    const mine = r.answers[state.me], theirs = r.answers[partner().uid];
+    if (!mine || !theirs) continue;
+    held += 1;
+    try {
+      const m = matchOf(questionByID(r.questionID), readAnswer(await open(mine.sealed)), readAnswer(await open(theirs.sealed)));
+      if (m && m.inSync) inSync += 1;
+    } catch (_) {}
+  }
+  const ratio = held ? inSync / held : 0;
+  const line = ratio === 1 ? "Not one surprise. Suspicious."
+    : ratio >= 0.8 ? "You two read each other well."
+    : ratio >= 0.5 ? "Close, with a few surprises left."
+    : "Plenty left to find out. That's the fun part.";
+  paint("otters-holding", true);
+  ripples(ratio >= 0.5);
+  if (ratio >= 0.8 && !reducedMotion()) burstStones();
+  const getApp = APP_STORE_URL && isIPhone;
+  showSplit([h("div", { class: "headline sync" }, h("h1", {}, `${inSync}/${held} in sync.`), h("p", {}, line))], [
+    h("div", { class: "card stack" },
+      h("div", { class: "eyebrow kelp" }, "Sync Test"),
+      h("p", { style: "margin:0" }, held < SYNC_TEST.length
+        ? `${partner().name} played ${held} of ${SYNC_TEST.length}. The rest is in the app.`
+        : "Date Night, Throwback and more decks are in the app, for the two of you.")),
+    getApp ? getAppButton("primary") : null,
+    h("button", { class: getApp ? "secondary" : "primary", onclick: () => today() }, "Today's question")]);
+}
+
+async function answerRound(text, key) {
+  const s = await session();
+  const sealed = await seal(text);
+  const body = { fields: {
+    answers: { mapValue: { fields: { [s.uid]: { mapValue: { fields: { sealed: { stringValue: sealed }, at: { timestampValue: new Date().toISOString() } } } } } } } } };
+  await call(`couples/${state.coupleID}/rounds/${key}?${maskOf(fieldPath("answers", s.uid))}`, { method: "PATCH", body: JSON.stringify(body) });
 }
 
 // ---------- El ele: the first time a day's answers open here ----------
